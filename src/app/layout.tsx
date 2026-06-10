@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 
 import { cn } from '@/shared/lib/utils';
+import { Toast } from '@/shared/ui/Toast';
 
 import './globals.css';
 
@@ -22,7 +23,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className={cn('h-full', 'antialiased', suite.variable)}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <Toast />
+      </body>
     </html>
   );
 }
