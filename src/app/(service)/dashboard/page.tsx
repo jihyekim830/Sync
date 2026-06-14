@@ -1,5 +1,6 @@
 import { LogIn, MessageSquarePlus } from 'lucide-react';
 
+import { CreateRoomModal } from '@/features/create-room';
 import { Button } from '@/shared/ui/Button';
 
 export default function Dashboard() {
@@ -37,9 +38,7 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <Button type="button" size="lg" className="mt-8 w-full">
-            채팅방 생성
-          </Button>
+          <CreateRoomModal />
         </div>
 
         {/* 채팅방 입장 카드 */}
