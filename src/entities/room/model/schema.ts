@@ -45,7 +45,7 @@ export const RawRoomInsertResultSchema = RawRoomSchema.pick({ id: true, invite_c
 export type RawRoomInsertResult = z.infer<typeof RawRoomInsertResultSchema>;
 
 export const RoomInsertResultSchema = RawRoomInsertResultSchema.transform((db) => ({
-  idd: db.id,
+  id: db.id,
   inviteCode: db.invite_code,
 }));
 export type RoomInsertResult = z.infer<typeof RoomInsertResultSchema>;

@@ -2,6 +2,7 @@ import { MessageSquarePlus } from 'lucide-react';
 import { useActionState } from 'react';
 
 import createRoomAction from '@/features/create-room/api/createRoomAction';
+import CreateRoomResult from '@/features/create-room/ui/CreateRoomResult';
 import { createInitialActionState } from '@/shared/model/response';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
@@ -12,6 +13,10 @@ function CreateRoomForm() {
     createInitialActionState(),
   );
   const isError = state.status === 'error';
+
+  if (state.status === 'success' && state.data) {
+    return <CreateRoomResult inviteCode={state.data.inviteCode} />;
+  }
 
   return (
     <form action={formAction} className="grid gap-3">
@@ -31,16 +36,6 @@ function CreateRoomForm() {
         <MessageSquarePlus className="size-4" aria-hidden="true" />
         {isPending ? '생성 중' : '채팅방 생성'}
       </Button>
-
-      {state.status === 'success' && state.data ? (
-        <div
-          role="status"
-          className="mt-4 rounded-md border bg-muted px-4 py-3 text-sm text-foreground"
-        >
-          <p className="font-medium">{state.message}</p>
-          <p className="mt-1 text-muted-foreground">초대 코드: {state.data.inviteCode}</p>
-        </div>
-      ) : null}
     </form>
   );
 }

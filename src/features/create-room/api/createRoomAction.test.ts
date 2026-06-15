@@ -69,7 +69,7 @@ describe('createRoomAction', () => {
     vi.mocked(createServerClient).mockResolvedValue(mockSupabase);
 
     const mockCreatedRoom = {
-      id: 'room-uuid',
+      id: '12345678-1234-4321-abcd-123456789abc',
       invite_code: 'MOCK_NANOID_123',
     };
     vi.mocked(insertRoom).mockResolvedValue({ data: mockCreatedRoom, error: null });
@@ -88,7 +88,7 @@ describe('createRoomAction', () => {
     expect(result).toEqual({
       status: 'success',
       data: {
-        id: 'room-uuid',
+        id: '12345678-1234-4321-abcd-123456789abc',
         inviteCode: 'MOCK_NANOID_123',
       },
     });
