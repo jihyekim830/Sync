@@ -1,47 +1,46 @@
 'use client';
 
 import { LogIn } from 'lucide-react';
-import { type SubmitEvent, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useActionState, useEffect } from 'react';
 
+import enterRoomAction from '@/features/enter-room/api/enterRoomAction';
+import { createInitialActionState } from '@/shared/model/response';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 
-const EMPTY_INVITE_CODE_MESSAGE = '초대 코드를 입력해 주세요.';
-
 export default function EnterRoomForm() {
-  const [inviteCode, setInviteCode] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
-  const hasError = Boolean(errorMessage);
+  const router = useRouter();
+  const [state, formAction, isPending] = useActionState(
+    enterRoomAction,
+    createInitialActionState(),
+  );
+  const isError = state.status === 'error';
 
-  const handleSubmit = (event: SubmitEvent) => {
-    event.preventDefault();
-
-    if (!inviteCode.trim()) {
-      setErrorMessage(EMPTY_INVITE_CODE_MESSAGE);
-      return;
+  useEffect(() => {
+    if (state.status === 'success' && state.data) {
+      router.push(`/room/${state.data.id}`);
     }
-
-    setErrorMessage('');
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.status, state.data]);
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-3">
+    <form action={formAction} className="grid gap-3">
       <label htmlFor="invite-code" className="text-sm font-medium text-foreground">
         초대 코드
       </label>
       <Input
         id="invite-code"
         name="inviteCode"
-        value={inviteCode}
-        onChange={(event) => setInviteCode(event.target.value)}
-        variant={hasError ? 'error' : 'default'}
-        message={errorMessage}
+        variant={isError ? 'error' : 'default'}
+        message={state.message}
         placeholder="초대 코드를 입력하세요"
         autoComplete="off"
+        disabled={isPending}
       />
-      <Button type="submit" className="w-full sm:w-auto">
+      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
         <LogIn className="size-4" aria-hidden="true" />
-        채팅방 입장
+        {isPending ? '입장 중' : '채팅방 입장'}
       </Button>
     </form>
   );

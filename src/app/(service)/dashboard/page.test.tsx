@@ -12,6 +12,12 @@ vi.mock('react', async (importOriginal) => {
   };
 });
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+  }),
+}));
+
 describe('Dashboard page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
