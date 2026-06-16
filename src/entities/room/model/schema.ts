@@ -49,3 +49,29 @@ export const RoomInsertResultSchema = RawRoomInsertResultSchema.transform((db) =
   inviteCode: db.invite_code,
 }));
 export type RoomInsertResult = z.infer<typeof RoomInsertResultSchema>;
+
+// enter
+
+export const RawRoomSelectByInviteCodeResultSchema = RawRoomSchema.pick({
+  id: true,
+  status: true,
+  max_user: true,
+});
+export type RawRoomSelectByInviteCodeResult = z.infer<typeof RawRoomSelectByInviteCodeResultSchema>;
+
+export const RoomSelectByInviteCodeResultSchema = RawRoomSelectByInviteCodeResultSchema.transform(
+  (db) => ({
+    id: db.id,
+    status: db.status,
+    maxUser: db.max_user,
+  }),
+);
+export type RoomSelectByInviteCodeResult = z.infer<typeof RoomSelectByInviteCodeResultSchema>;
+
+export const RawRoomEnterResultSchema = RawRoomSchema.pick({ id: true });
+export type RawRoomEnterResult = z.infer<typeof RawRoomEnterResultSchema>;
+
+export const RoomEnterResultSchema = RawRoomEnterResultSchema.transform((db) => ({
+  id: db.id,
+}));
+export type RoomEnterResult = z.infer<typeof RoomEnterResultSchema>;
