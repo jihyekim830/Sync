@@ -80,7 +80,7 @@ export default function CreateRoomResult({ inviteCode }: CreateRoomResultProps) 
       </div>
       <Button type="button" className="w-full">
         <LogIn className="size-4" aria-hidden="true" />
-        채팅방 입장하기
+        채팅방 입장
       </Button>
     </div>
   );

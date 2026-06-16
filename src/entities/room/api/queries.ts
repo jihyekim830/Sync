@@ -2,9 +2,11 @@ import {
   type RawRoomInsertArgs,
   type RawRoomInsertResult,
   RawRoomInsertResultSchema,
+  type RawRoomSelectByInviteCodeResult,
+  RawRoomSelectByInviteCodeResultSchema,
 } from '@/entities/room/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { type DbResult } from '@/shared/model/result';
+import { type DbResult, ZOD_VALIDATION_ERROR } from '@/shared/model/result';
 
 export async function insertRoom({
   host_id,
@@ -29,7 +31,35 @@ export async function insertRoom({
   if (!parsed.success) {
     return {
       data: null,
-      error: { code: 'ZOD_VALIDATION_ERROR', message: 'DB 응답 데이터가 정의된 규격과 다릅니다.' },
+      error: ZOD_VALIDATION_ERROR,
+    };
+  }
+
+  return { data: parsed.data, error: null };
+}
+
+export async function selectRoomByInviteCode(
+  inviteCode: string,
+): Promise<DbResult<RawRoomSelectByInviteCodeResult>> {
+  const supabase = await createServerClient();
+
+  const { data, error } = await supabase
+    .from('rooms')
+    .select('id, status, max_user')
+    .eq('invite_code', inviteCode)
+    .single();
+
+  if (error)
+    return {
+      data: null,
+      error: { code: error.code, message: error.message, details: error.details },
+    };
+
+  const parsed = RawRoomSelectByInviteCodeResultSchema.safeParse(data);
+  if (!parsed.success) {
+    return {
+      data: null,
+      error: ZOD_VALIDATION_ERROR,
     };
   }
 

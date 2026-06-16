@@ -1,7 +1,7 @@
 import { LogIn, MessageSquarePlus } from 'lucide-react';
 
 import { CreateRoomModal } from '@/features/create-room';
-import { Button } from '@/shared/ui/Button';
+import { EnterRoomModal } from '@/features/enter-room';
 
 export default function Dashboard() {
   return (
@@ -58,9 +58,7 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <Button type="button" variant="outline" size="lg" className="mt-8 w-full">
-            채팅방 입장
-          </Button>
+          <EnterRoomModal />
         </div>
       </div>
     </section>
