@@ -23,7 +23,7 @@ describe('CreateRoomResult', () => {
     expect(screen.getByLabelText('채팅방 생성 완료')).toBeInTheDocument();
     expect(screen.getByText('SYNC-1234')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '초대 코드 복사하기' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '채팅방 입장하기' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '채팅방 입장' })).toBeInTheDocument();
   });
 
   it('초대 코드 복사하기 버튼을 클릭하면 클립보드에 초대 코드를 복사하고 2초 동안 완료 상태를 보여줘야 한다', async () => {
