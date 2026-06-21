@@ -1,9 +1,61 @@
-import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { PlayHeader } from '@/widgets/play-header';
 
+const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
+
+function mockMatchMedia() {
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  const mediaQueryList = {
+    matches: false,
+    media: DESKTOP_MEDIA_QUERY,
+    onchange: null,
+    addEventListener: vi.fn((eventName: string, listener: (event: MediaQueryListEvent) => void) => {
+      if (eventName === 'change') {
+        listeners.add(listener);
+      }
+    }),
+    removeEventListener: vi.fn(
+      (eventName: string, listener: (event: MediaQueryListEvent) => void) => {
+        if (eventName === 'change') {
+          listeners.delete(listener);
+        }
+      },
+    ),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  } as unknown as MediaQueryList;
+
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: vi.fn().mockReturnValue(mediaQueryList),
+  });
+
+  return {
+    dispatchChange(matches: boolean) {
+      Object.defineProperty(mediaQueryList, 'matches', {
+        configurable: true,
+        value: matches,
+      });
+
+      listeners.forEach((listener) =>
+        listener({
+          matches,
+          media: DESKTOP_MEDIA_QUERY,
+        } as MediaQueryListEvent),
+      );
+    },
+  };
+}
+
 describe('PlayHeader', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('모바일 사이드바 버튼으로 사이드바 Sheet를 열고 닫을 수 있어야 한다', () => {
     render(<PlayHeader />);
 
@@ -59,5 +111,31 @@ describe('PlayHeader', () => {
 
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('초대코드 복사')).not.toBeInTheDocument();
+  });
+
+  it('데스크톱 뷰로 전환되면 열려 있는 모바일 사이드바와 메뉴를 닫아야 한다', () => {
+    const mediaQuery = mockMatchMedia();
+
+    render(<PlayHeader />);
+
+    const sidebarButton = screen.getByRole('button', { name: '모바일 사이드바 열기' });
+    const menuButton = screen.getByRole('button', { name: '기타 기능 메뉴 열기' });
+
+    fireEvent.click(sidebarButton);
+    fireEvent.click(menuButton);
+
+    expect(screen.getByRole('dialog', { name: '모바일 채팅방 사이드바' })).toBeInTheDocument();
+    expect(screen.getByText('초대코드 복사')).toBeInTheDocument();
+
+    act(() => {
+      mediaQuery.dispatchChange(true);
+    });
+
+    expect(
+      screen.queryByRole('dialog', { name: '모바일 채팅방 사이드바' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('초대코드 복사')).not.toBeInTheDocument();
+    expect(sidebarButton).toHaveAttribute('aria-expanded', 'false');
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false');
   });
 });

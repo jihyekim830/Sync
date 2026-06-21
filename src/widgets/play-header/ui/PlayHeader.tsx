@@ -1,15 +1,41 @@
 'use client';
 
 import { ClipboardCopy, DoorOpen, Ellipsis, ListChecks, Menu, Play, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { RoomDashboard } from '@/features/view-room-dashboard';
 import { Button } from '@/shared/ui/Button';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/ui/Popover';
 import { Sheet } from '@/shared/ui/Sheet';
 
+const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
+
 export default function PlayHeader() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') {
+      return;
+    }
+
+    const mediaQueryList = window.matchMedia(DESKTOP_MEDIA_QUERY);
+    const handleMediaChange = (event: MediaQueryListEvent | MediaQueryList) => {
+      if (!event.matches) {
+        return;
+      }
+
+      setIsMobileSidebarOpen(false);
+      setIsMobileMenuOpen(false);
+    };
+
+    handleMediaChange(mediaQueryList);
+    mediaQueryList.addEventListener('change', handleMediaChange);
+
+    return () => {
+      mediaQueryList.removeEventListener('change', handleMediaChange);
+    };
+  }, []);
 
   return (
     <header className="min-h-16 border-b bg-card px-4 py-3 md:px-6">
@@ -57,7 +83,7 @@ export default function PlayHeader() {
           </Button>
 
           {/* 모바일 기타 기능 */}
-          <Popover>
+          <Popover open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <PopoverTrigger asChild>
               <Button
                 type="button"
