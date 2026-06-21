@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 
-import { Header } from '@/widgets/header';
+import { ServiceHeader } from '@/widgets/service-header';
 
 export default function ServiceLayout({
   children,
@@ -9,7 +9,7 @@ export default function ServiceLayout({
 }>) {
   return (
     <>
-      <Header />
+      <ServiceHeader />
       <main className="flex w-full flex-1 pt-16">{children}</main>
     </>
   );

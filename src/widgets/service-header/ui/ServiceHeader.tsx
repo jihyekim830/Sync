@@ -4,7 +4,7 @@ import { Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-export default function Header() {
+export default function ServiceHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileMenuButtonLabel = isMobileMenuOpen ? '모바일 메뉴 닫기' : '모바일 메뉴 열기';
 
