@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
-import { Header } from '@/widgets/header';
+import { ServiceHeader } from '@/widgets/service-header';
 
 describe('Header', () => {
   it('햄버거 버튼을 클릭하면 모바일 메뉴를 열어야 한다', () => {
-    render(<Header />);
+    render(<ServiceHeader />);
 
     const menuButton = screen.getByRole('button', { name: '모바일 메뉴 열기' });
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');

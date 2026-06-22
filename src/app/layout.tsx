@@ -24,7 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className={cn('h-full', 'antialiased', suite.variable)}>
-      <body className="flex min-h-full flex-col bg-background">
+      <body className="flex min-h-full flex-col bg-background selection:bg-primary/80">
         {children}
         <Toast />
       </body>

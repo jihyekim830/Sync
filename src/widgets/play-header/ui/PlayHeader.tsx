@@ -1,0 +1,148 @@
+'use client';
+
+import { ClipboardCopy, DoorOpen, Ellipsis, ListChecks, Menu, Play, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+import { RoomDashboard } from '@/features/view-room-dashboard';
+import { Button } from '@/shared/ui/Button';
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/ui/Popover';
+import { Sheet } from '@/shared/ui/Sheet';
+
+const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
+
+export default function PlayHeader() {
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') {
+      return;
+    }
+
+    const mediaQueryList = window.matchMedia(DESKTOP_MEDIA_QUERY);
+    const handleMediaChange = (event: MediaQueryListEvent | MediaQueryList) => {
+      if (!event.matches) {
+        return;
+      }
+
+      setIsMobileSidebarOpen(false);
+      setIsMobileMenuOpen(false);
+    };
+
+    handleMediaChange(mediaQueryList);
+    mediaQueryList.addEventListener('change', handleMediaChange);
+
+    return () => {
+      mediaQueryList.removeEventListener('change', handleMediaChange);
+    };
+  }, []);
+
+  return (
+    <header className="min-h-16 border-b bg-card px-4 py-3 md:px-6">
+      <div className="relative flex items-center gap-2">
+        {/* 모바일 사이드바 */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="px-2 sm:hidden"
+          aria-label="모바일 사이드바 열기"
+          aria-haspopup="dialog"
+          aria-expanded={isMobileSidebarOpen}
+          onClick={() => setIsMobileSidebarOpen(true)}
+        >
+          <Menu className="size-4" aria-hidden="true" />
+        </Button>
+        <Sheet
+          open={isMobileSidebarOpen}
+          onOpenChange={setIsMobileSidebarOpen}
+          title="모바일 채팅방 사이드바"
+          srDescription="참여자 목록과 퀴즈 랭킹을 확인하는 사이드바입니다."
+          side="right"
+          size="sm"
+          contentClassName="sm:hidden"
+        >
+          <RoomDashboard />
+        </Sheet>
+
+        <h1 className="min-w-0 flex-1 truncate px-1 text-center font-heading text-lg font-semibold sm:text-left sm:text-xl md:text-2xl">
+          채팅방 이름
+        </h1>
+
+        {/* 메뉴 */}
+        <div className="flex shrink-0 items-center gap-2 sm:flex-row-reverse">
+          {/* 퇴장 기능 */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="px-2 sm:px-3"
+            aria-label="채팅방 퇴장"
+          >
+            <DoorOpen className="size-4" aria-hidden="true" />
+          </Button>
+
+          {/* 모바일 기타 기능 */}
+          <Popover open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="px-2 sm:hidden"
+                aria-label="기타 기능 메뉴 열기"
+              >
+                <Ellipsis className="size-4" aria-hidden="true" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" sideOffset={8} className="grid w-48 gap-2 p-2 sm:hidden">
+              <PopoverClose asChild>
+                <Button type="button" variant="ghost" size="sm">
+                  <ClipboardCopy className="size-4" aria-hidden="true" />
+                  <span>초대코드 복사</span>
+                </Button>
+              </PopoverClose>
+              <PopoverClose asChild>
+                <Button type="button" variant="primary" size="sm">
+                  <Play className="size-4" aria-hidden="true" />
+                  퀴즈 시작
+                </Button>
+              </PopoverClose>
+              <PopoverClose asChild>
+                <Button type="button" variant="secondary" size="sm">
+                  <ListChecks className="size-4" aria-hidden="true" />
+                  퀴즈 목록 조회
+                </Button>
+              </PopoverClose>
+              <PopoverClose asChild>
+                <Button type="button" variant="secondary" size="sm">
+                  <Plus className="size-4" aria-hidden="true" />
+                  퀴즈 만들기
+                </Button>
+              </PopoverClose>
+            </PopoverContent>
+          </Popover>
+
+          {/* 데스크탑 기타 기능 */}
+          <div className="hidden flex-wrap flex-row-reverse items-center justify-end gap-2 sm:flex">
+            <Button type="button" variant="ghost" size="sm" aria-label="초대코드 복사">
+              <ClipboardCopy className="size-4" aria-hidden="true" />
+            </Button>
+            <Button type="button" variant="primary" size="sm">
+              <Play className="size-4" aria-hidden="true" />
+              퀴즈 시작
+            </Button>
+            <Button type="button" variant="secondary" size="sm">
+              <ListChecks className="size-4" aria-hidden="true" />
+              퀴즈 목록 조회
+            </Button>
+            <Button type="button" variant="secondary" size="sm">
+              <Plus className="size-4" aria-hidden="true" />
+              퀴즈 만들기
+            </Button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
