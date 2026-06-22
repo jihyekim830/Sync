@@ -4,6 +4,8 @@ import { RoomDashboard } from '@/features/view-room-dashboard';
 import { Button } from '@/shared/ui/Button';
 import { Textarea } from '@/shared/ui/Textarea';
 
+export const runtime = 'edge';
+
 export default function Room() {
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
