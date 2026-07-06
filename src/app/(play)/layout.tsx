@@ -10,7 +10,7 @@ export default function PlayLayout({
   return (
     <>
       <PlayHeader />
-      <main className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">{children}</main>
+      <main className="flex min-h-0 flex-1 overflow-hidden">{children}</main>
     </>
   );
 }
