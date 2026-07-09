@@ -10,7 +10,7 @@ export const RawMessageSchema = z.object({
   user_id: z.uuid().nullable(),
   content: z.string(),
   type: MessageTypeSchema,
-  created_at: z.date(),
+  created_at: z.coerce.date(),
 });
 export type RawMessage = z.infer<typeof RawMessageSchema>;
 
@@ -25,15 +25,47 @@ export const MessageSchema = RawMessageSchema.transform((db) => ({
 }));
 export type Message = z.infer<typeof MessageSchema>;
 
-// TODO: 실제 API 구현하면 스키마 수정
-// Room Message (UI/View specific model, extending RawMessage keys)
-export const RoomMessageSchema = z.object({
-  id: RawMessageSchema.shape.id,
-  senderId: z.string(),
-  senderNickname: z.string(),
-  senderProfileImageUrl: z.string().optional(),
-  content: RawMessageSchema.shape.content,
-  type: MessageTypeSchema,
-  sentAt: z.string(),
+// Raw Message With User
+export const RawMessageWithUserSchema = RawMessageSchema.extend({
+  user: z
+    .object({
+      id: z.uuid(),
+      nickname: z.string(),
+      profile_img: z.string().nullable(),
+    })
+    .nullable(),
 });
-export type RoomMessage = z.infer<typeof RoomMessageSchema>;
+export type RawMessageWithUser = z.infer<typeof RawMessageWithUserSchema>;
+
+// Message With User
+export const MessageWithUserSchema = RawMessageWithUserSchema.transform((db) => ({
+  id: db.id,
+  roomId: db.room_id,
+  userId: db.user_id,
+  content: db.content,
+  type: db.type,
+  createdAt: db.created_at,
+  user: db.user
+    ? {
+        id: db.user.id,
+        nickname: db.user.nickname,
+        profileImg: db.user.profile_img,
+      }
+    : null,
+}));
+export type MessageWithUser = z.infer<typeof MessageWithUserSchema>;
+
+// Message Select By Room Id
+export const RawMessagesSelectByRoomIdArgsSchema = z.object({
+  room_id: z.uuid(),
+  user_id: z.uuid(),
+  cursor: z.string().optional(),
+});
+export type RawMessagesSelectByRoomIdArgs = z.infer<typeof RawMessagesSelectByRoomIdArgsSchema>;
+
+export const RawMessagesSelectByRoomIdResultSchema = z.object({
+  messages: z.array(RawMessageWithUserSchema),
+  next_cursor: z.string().nullable(),
+  has_more: z.boolean(),
+});
+export type RawMessagesSelectByRoomIdResult = z.infer<typeof RawMessagesSelectByRoomIdResultSchema>;
