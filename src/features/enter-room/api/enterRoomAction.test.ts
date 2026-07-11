@@ -5,7 +5,7 @@ import { type RoomEnterResult } from '@/entities/room/model/schema';
 import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/queries';
 import enterRoomAction from '@/features/enter-room/api/enterRoomAction';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { type ActionState } from '@/shared/model/response';
+import { type ActionState } from '@/shared/model/action';
 
 vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),

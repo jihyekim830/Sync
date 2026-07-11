@@ -5,7 +5,7 @@ import { nanoid } from 'nanoid';
 import { insertRoom } from '@/entities/room/api/queries';
 import { type RoomInsertResult, RoomInsertResultSchema } from '@/entities/room/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { type ActionState } from '@/shared/model/response';
+import { type ActionState } from '@/shared/model/action';
 
 const ERROR_MESSAGE = {
   room_name: '채팅방 이름을 입력해 주세요.',

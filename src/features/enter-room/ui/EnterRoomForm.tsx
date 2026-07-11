@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useActionState, useEffect } from 'react';
 
 import enterRoomAction from '@/features/enter-room/api/enterRoomAction';
-import { createInitialActionState } from '@/shared/model/response';
+import { createInitialActionState } from '@/shared/model/action';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 

@@ -4,7 +4,7 @@ import { insertRoom } from '@/entities/room/api/queries';
 import { type RoomInsertResult } from '@/entities/room/model/schema';
 import createRoomAction from '@/features/create-room/api/createRoomAction';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { type ActionState } from '@/shared/model/response';
+import { type ActionState } from '@/shared/model/action';
 
 vi.mock('nanoid', () => ({
   nanoid: vi.fn(() => 'MOCK_NANOID_123'),

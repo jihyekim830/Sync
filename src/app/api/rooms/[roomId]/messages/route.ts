@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/queries';
 import { type RawMessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
+import { type ApiErrorResponse } from '@/shared/model/api';
 import { ERROR_CODES, type ErrorCode } from '@/shared/model/error-code';
-import { type ApiErrorResponse } from '@/shared/model/response';
 
 export const runtime = 'edge';
 

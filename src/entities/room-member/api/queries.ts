@@ -6,7 +6,7 @@ import {
   RawRoomMemberUpsertResultSchema,
 } from '@/entities/room-member/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { DbResult, ZOD_VALIDATION_ERROR } from '@/shared/model/result';
+import { type DbResult, ZOD_VALIDATION_ERROR } from '@/shared/model/db-query';
 
 export async function selectRoomMemberCount(
   roomId: string,

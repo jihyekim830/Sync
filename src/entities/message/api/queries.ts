@@ -4,8 +4,8 @@ import {
   RawMessageWithUserSchema,
 } from '@/entities/message/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
+import { type DbResult, ZOD_VALIDATION_ERROR } from '@/shared/model/db-query';
 import { ERROR_CODES } from '@/shared/model/error-code';
-import { type DbResult, ZOD_VALIDATION_ERROR } from '@/shared/model/result';
 
 export const MESSAGE_PAGE_SIZE = 30;
 

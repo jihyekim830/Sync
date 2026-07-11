@@ -5,7 +5,7 @@ import { type RoomEnterResult, RoomEnterResultSchema } from '@/entities/room/mod
 import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/queries';
 import { RoomMemberSelectCountResultSchema } from '@/entities/room-member/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { type ActionState } from '@/shared/model/response';
+import { type ActionState } from '@/shared/model/action';
 
 const ERROR_MESSAGE = {
   invite_code: '초대 코드를 입력해 주세요.',
