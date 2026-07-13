@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/rooms/[roomId]/messages/route';
 import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { ERROR_CODES } from '@/shared/model/error-code';
+import { ERROR_CODES } from '@/shared/model/error';
 
 vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),

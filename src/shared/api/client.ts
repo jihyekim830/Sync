@@ -1,4 +1,4 @@
-import { ApiError, type ApiErrorResponse } from '@/shared/model/api';
+import { ApiError, type ApiErrorResponse } from '@/shared/model/error';
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const mergedOptions: RequestInit = {
