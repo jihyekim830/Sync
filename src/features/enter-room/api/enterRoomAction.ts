@@ -1,8 +1,8 @@
 'use server';
 
-import { selectRoomByInviteCode } from '@/entities/room/api/queries';
+import { selectRoomByInviteCode } from '@/entities/room/api/db-queries';
 import { type RoomEnterResult, RoomEnterResultSchema } from '@/entities/room/model/schema';
-import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/queries';
+import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/db-queries';
 import { RoomMemberSelectCountResultSchema } from '@/entities/room-member/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';

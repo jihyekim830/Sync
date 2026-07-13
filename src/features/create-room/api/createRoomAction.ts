@@ -2,7 +2,7 @@
 
 import { nanoid } from 'nanoid';
 
-import { insertRoom } from '@/entities/room/api/queries';
+import { insertRoom } from '@/entities/room/api/db-queries';
 import { type RoomInsertResult, RoomInsertResultSchema } from '@/entities/room/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';

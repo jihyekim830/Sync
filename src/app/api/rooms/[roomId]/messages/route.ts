@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/queries';
+import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/db-queries';
 import { type RawMessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ApiErrorResponse, ERROR_CODES, type ErrorCode } from '@/shared/model/error';

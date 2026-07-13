@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET } from '@/app/api/rooms/[roomId]/messages/route';
-import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/queries';
+import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { ERROR_CODES } from '@/shared/model/error';
 
@@ -9,8 +9,8 @@ vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),
 }));
 
-vi.mock('@/entities/message/api/queries', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/entities/message/api/queries')>();
+vi.mock('@/entities/message/api/db-queries', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/entities/message/api/db-queries')>();
   return {
     ...actual,
     selectMessagesByRoomId: vi.fn(),
