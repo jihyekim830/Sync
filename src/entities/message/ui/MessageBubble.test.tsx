@@ -23,12 +23,16 @@ vi.mock('next/image', () => ({
 
 const mockMessage = {
   id: 'msg-1',
-  senderId: 'user-a',
-  senderNickname: '민서',
-  senderProfileImageUrl: 'https://example.com/profile.png',
+  roomId: 'room-1',
+  userId: 'user-a',
   content: '안녕하세요.',
   type: 'TEXT' as const,
-  sentAt: '2026-06-28T09:00:00+09:00',
+  createdAt: new Date('2026-06-28T09:00:00+09:00'),
+  user: {
+    id: 'user-a',
+    nickname: '민서',
+    profileImg: 'https://example.com/profile.png',
+  },
 };
 
 describe('MessageBubble', () => {
@@ -51,5 +55,18 @@ describe('MessageBubble', () => {
     expect(avatarImg).toBeInTheDocument();
     expect(avatarImg).toHaveAttribute('src', 'https://example.com/profile.png');
     expect(screen.getByRole('listitem')).toHaveAttribute('data-is-my-message', 'false');
+  });
+
+  it('이미지 타입(type=IMAGE) 메시지인 경우 이미지를 렌더링해야 한다', () => {
+    const mockImageMessage = {
+      ...mockMessage,
+      content: 'https://example.com/test.png',
+      type: 'IMAGE' as const,
+    };
+    render(<MessageBubble message={mockImageMessage} isMyMessage={false} />);
+
+    const img = screen.getByRole('img');
+    expect(img).toBeInTheDocument();
+    expect(img).toHaveAttribute('src', 'https://example.com/test.png');
   });
 });

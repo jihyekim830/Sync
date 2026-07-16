@@ -7,11 +7,17 @@ import { Textarea } from '@/shared/ui/Textarea';
 
 export const runtime = 'edge';
 
-export default function Room() {
+interface RoomPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function Room({ params }: RoomPageProps) {
+  const { id: roomId } = await params;
+
   return (
     <div className="flex flex-1 min-h-0 overflow-hidden">
       <section aria-label="중앙 채팅 영역" className="flex flex-col flex-1 min-h-0 overflow-hidden">
-        <RoomMessageList />
+        <RoomMessageList key={roomId} roomId={roomId} />
 
         <form aria-label="메시지 입력" className="shrink-0 border-t bg-card p-4 md:px-6">
           <div className="mx-auto flex w-full max-w-3xl items-end gap-3">

@@ -69,3 +69,12 @@ export const RawMessagesSelectByRoomIdResultSchema = z.object({
   has_more: z.boolean(),
 });
 export type RawMessagesSelectByRoomIdResult = z.infer<typeof RawMessagesSelectByRoomIdResultSchema>;
+
+export const MessagesSelectByRoomIdResultSchema = RawMessagesSelectByRoomIdResultSchema.transform(
+  (db) => ({
+    messages: db.messages.map((msg) => MessageWithUserSchema.parse(msg)),
+    nextCursor: db.next_cursor,
+    hasMore: db.has_more,
+  }),
+);
+export type MessagesSelectByRoomIdResult = z.infer<typeof MessagesSelectByRoomIdResultSchema>;

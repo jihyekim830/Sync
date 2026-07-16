@@ -3,27 +3,32 @@
 import { CircleArrowDown, ImageIcon } from 'lucide-react';
 import { useRef } from 'react';
 
-import { CURRENT_USER_ID, MOCK_MESSAGES } from '@/entities/message/model/mocks';
-import { RoomMessage } from '@/entities/message/model/schema';
+import { useMessages } from '@/entities/message/api/useMessages';
 import MessageBubble from '@/entities/message/ui/MessageBubble';
 import useMessageListScroll from '@/features/view-room-message-list/lib/useMessageListScroll';
 import { Button } from '@/shared/ui/Button';
 
 interface RoomMessageListProps {
-  messages?: RoomMessage[];
-  currentUserId?: string;
+  roomId: string;
 }
 
-export default function RoomMessageList({
-  messages = MOCK_MESSAGES,
-  currentUserId = CURRENT_USER_ID,
-}: RoomMessageListProps) {
+export default function RoomMessageList({ roomId }: RoomMessageListProps) {
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useMessages({ roomId });
+  const messages = data?.pages ? [...data.pages].reverse().flatMap((page) => page.messages) : [];
+
+  // TODO: 로그인 기능 구현 후 실제 값으로 교체
+  const currentUserId = 'CURRENT_USER_ID';
+
   const feedRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-
   const { isAwayFromBottom, handleScroll, scrollToBottom } = useMessageListScroll({
     feedRef,
     bottomRef,
+    messages,
+    isLoading: isFetchingNextPage,
+    onReachTop: () => {
+      if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+    },
   });
 
   return (
@@ -44,7 +49,7 @@ export default function RoomMessageList({
                 <MessageBubble
                   key={message.id}
                   message={message}
-                  isMyMessage={message.senderId === currentUserId}
+                  isMyMessage={message.userId === currentUserId}
                 />
               ))}
             </ol>

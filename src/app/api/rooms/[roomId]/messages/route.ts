@@ -67,7 +67,7 @@ export async function GET(
   const slicedData = has_more ? data.slice(1) : data;
 
   const oldestMessage = slicedData[0];
-  const next_cursor = oldestMessage ? oldestMessage.created_at.toISOString() : null;
+  const next_cursor = has_more && oldestMessage ? oldestMessage.created_at.toISOString() : null;
 
   return NextResponse.json<RawMessagesSelectByRoomIdResult>(
     {
