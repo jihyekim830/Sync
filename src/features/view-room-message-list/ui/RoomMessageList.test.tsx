@@ -12,6 +12,10 @@ beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 
+const renderRoomMessageList = (roomId: string) => {
+  return render(<RoomMessageList roomId={roomId} />);
+};
+
 const mockMessages = [
   {
     id: 'message-1',
@@ -55,7 +59,7 @@ describe('RoomMessageList', () => {
   });
 
   it('메시지가 주어지면 화면에 렌더링해야 한다', () => {
-    render(<RoomMessageList roomId="room-1" />);
+    renderRoomMessageList('room-1');
     const messages = screen.getAllByTestId('chat-message');
     expect(messages).toHaveLength(2);
     expect(messages[0]).toHaveAttribute('data-message-id', 'message-1');
@@ -72,20 +76,20 @@ describe('RoomMessageList', () => {
       isFetchingNextPage: false,
     } as unknown as ReturnType<typeof useMessages>);
 
-    render(<RoomMessageList roomId="room-1" />);
+    renderRoomMessageList('room-1');
     expect(screen.queryAllByTestId('chat-message')).toHaveLength(0);
     expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
   it('기본 상태(바닥)에서는 하단 이동 버튼을 렌더링하지 않아야 한다', () => {
-    render(<RoomMessageList roomId="room-1" />);
+    renderRoomMessageList('room-1');
     expect(
       screen.queryByRole('button', { name: '메시지 리스트 최하단으로 이동' }),
     ).not.toBeInTheDocument();
   });
 
   it('스크롤이 바닥에서 벗어난 경우에만 하단 이동 버튼을 렌더링해야 한다', () => {
-    render(<RoomMessageList roomId="room-1" />);
+    renderRoomMessageList('room-1');
     const feed = screen.getByRole('log', { name: '메시지 피드' });
 
     // 바닥에서 위로 80px 이상 스크롤된 상태
@@ -106,7 +110,7 @@ describe('RoomMessageList', () => {
     const scrollIntoViewSpy = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = scrollIntoViewSpy;
 
-    render(<RoomMessageList roomId="room-1" />);
+    renderRoomMessageList('room-1');
     const feed = screen.getByRole('log', { name: '메시지 피드' });
 
     // 바닥에서 벗어난 상태
@@ -135,7 +139,7 @@ describe('RoomMessageList', () => {
       isFetchingNextPage: false,
     } as unknown as ReturnType<typeof useMessages>);
 
-    render(<RoomMessageList roomId="room-1" />);
+    renderRoomMessageList('room-1');
     expect(
       screen.queryByRole('button', { name: '메시지 리스트 최하단으로 이동' }),
     ).not.toBeInTheDocument();
@@ -154,7 +158,7 @@ describe('RoomMessageList', () => {
       isFetchingNextPage: false,
     } as unknown as ReturnType<typeof useMessages>);
 
-    render(<RoomMessageList roomId="room-1" />);
+    renderRoomMessageList('room-1');
 
     const feed = screen.getByRole('log', { name: '메시지 피드' });
     Object.defineProperties(feed, {
@@ -181,7 +185,7 @@ describe('RoomMessageList', () => {
       isFetchingNextPage: true,
     } as unknown as ReturnType<typeof useMessages>);
 
-    render(<RoomMessageList roomId="room-1" />);
+    renderRoomMessageList('room-1');
 
     const feed = screen.getByRole('log', { name: '메시지 피드' });
     Object.defineProperties(feed, {
@@ -208,7 +212,7 @@ describe('RoomMessageList', () => {
       isFetchingNextPage: false,
     } as unknown as ReturnType<typeof useMessages>);
 
-    render(<RoomMessageList roomId="room-1" />);
+    renderRoomMessageList('room-1');
 
     const feed = screen.getByRole('log', { name: '메시지 피드' });
     Object.defineProperties(feed, {
@@ -220,5 +224,27 @@ describe('RoomMessageList', () => {
     fireEvent.scroll(feed);
 
     expect(fetchNextPageMock).not.toHaveBeenCalled();
+  });
+
+  it('데이터 fetching 중일 때는 스켈레톤 UI를 렌더링해야 한다', () => {
+    vi.mocked(useMessages).mockImplementation(() => {
+      throw new Promise(() => {});
+    });
+
+    renderRoomMessageList('room-1');
+
+    const skeletons = screen.getAllByRole('listitem', { hidden: true });
+    expect(skeletons.length).toBeGreaterThan(0);
+  });
+
+  it('에러가 발생하면 에러 폴백 UI를 렌더링해야 한다', () => {
+    vi.mocked(useMessages).mockImplementation(() => {
+      throw new Error('API 로드 에러');
+    });
+
+    renderRoomMessageList('room-1');
+
+    expect(screen.getByText('API 로드 에러')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
   });
 });

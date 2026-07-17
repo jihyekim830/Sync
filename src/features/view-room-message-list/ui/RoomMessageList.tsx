@@ -1,20 +1,43 @@
 'use client';
 
 import { CircleArrowDown, ImageIcon } from 'lucide-react';
-import { useRef } from 'react';
+import { Suspense, useRef } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
+import { QueryErrorResetBoundary } from '@tanstack/react-query';
 
 import { useMessages } from '@/entities/message/api/useMessages';
 import MessageBubble from '@/entities/message/ui/MessageBubble';
 import useMessageListScroll from '@/features/view-room-message-list/lib/useMessageListScroll';
+import RoomMessageListSkeleton from '@/features/view-room-message-list/ui/RoomMessageListSkeleton';
 import { Button } from '@/shared/ui/Button';
+import ErrorFallback from '@/shared/ui/ErrorFallback';
 
 interface RoomMessageListProps {
   roomId: string;
 }
 
 export default function RoomMessageList({ roomId }: RoomMessageListProps) {
+  return (
+    <QueryErrorResetBoundary>
+      {({ reset }) => (
+        <ErrorBoundary
+          fallbackRender={(props) => (
+            <ErrorFallback {...props} title="메시지를 불러오는 중 오류가 발생했습니다." />
+          )}
+          onReset={reset}
+        >
+          <Suspense fallback={<RoomMessageListSkeleton />}>
+            <RoomMessageListContent roomId={roomId} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+    </QueryErrorResetBoundary>
+  );
+}
+
+function RoomMessageListContent({ roomId }: RoomMessageListProps) {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useMessages({ roomId });
-  const messages = data?.pages ? [...data.pages].reverse().flatMap((page) => page.messages) : [];
+  const messages = [...data.pages].reverse().flatMap((page) => page.messages);
 
   // TODO: 로그인 기능 구현 후 실제 값으로 교체
   const currentUserId = 'CURRENT_USER_ID';
@@ -39,6 +62,7 @@ export default function RoomMessageList({ roomId }: RoomMessageListProps) {
         role="log"
         aria-label="메시지 피드"
         aria-live="polite"
+        aria-busy={isFetchingNextPage}
         className="flex-1 min-h-0 overflow-y-auto"
         onScroll={handleScroll}
       >

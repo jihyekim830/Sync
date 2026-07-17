@@ -1,7 +1,7 @@
 import {
   type InfiniteData,
-  useInfiniteQuery,
-  type UseInfiniteQueryOptions,
+  useSuspenseInfiniteQuery,
+  type UseSuspenseInfiniteQueryOptions,
 } from '@tanstack/react-query';
 
 import { messageKeys } from '@/entities/message/api/query-keys';
@@ -15,7 +15,7 @@ interface UseMessagesParams {
   roomId: string;
   initialData?: MessagesSelectByRoomIdResult;
   options?: Omit<
-    UseInfiniteQueryOptions<
+    UseSuspenseInfiniteQueryOptions<
       MessagesSelectByRoomIdResult,
       ApiError,
       InfiniteData<MessagesSelectByRoomIdResult, PageParam>,
@@ -27,7 +27,7 @@ interface UseMessagesParams {
 }
 
 export function useMessages({ roomId, initialData, options }: UseMessagesParams) {
-  return useInfiniteQuery({
+  return useSuspenseInfiniteQuery({
     queryKey: messageKeys.list(roomId),
     queryFn: ({ pageParam: cursor }) => getMessages(roomId, cursor),
     initialPageParam: undefined,
