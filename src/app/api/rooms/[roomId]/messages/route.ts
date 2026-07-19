@@ -48,15 +48,15 @@ export async function GET(
     };
 
     const code = isKnownErrorCode(error.code) ? error.code : ERROR_CODES.SYSTEM.DATABASE_ERROR;
-
     const status = code === ERROR_CODES.ROOM.MEMBER_NOT_FOUND ? 403 : 500;
+
+    console.error('[DB Error in Route Handler]:', error.message, error.details);
 
     return NextResponse.json<ApiErrorResponse>(
       {
         error: {
           code,
-          message: error.message,
-          details: error.details,
+          message: '메시지를 불러오는 중 오류가 발생했습니다.',
         },
       },
       { status },

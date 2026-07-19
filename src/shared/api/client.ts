@@ -1,4 +1,4 @@
-import { ApiError, type ApiErrorResponse } from '@/shared/model/error';
+import { type ApiErrorResponse, AppError } from '@/shared/model/error';
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const mergedOptions: RequestInit = {
@@ -15,7 +15,10 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const errorBody = body as ApiErrorResponse;
-    throw new ApiError(response.status, errorBody.error);
+    throw new AppError(
+      errorBody.error.code,
+      errorBody.error.message ?? '요청을 처리하는 중 오류가 발생했습니다.',
+    );
   }
 
   return body as T;

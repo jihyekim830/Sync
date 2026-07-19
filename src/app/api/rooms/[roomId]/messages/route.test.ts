@@ -136,6 +136,5 @@ describe('GET /api/rooms/[roomId]/messages', () => {
     expect(response.status).toBe(500);
     const body = await response.json();
     expect(body.error.code).toBe(ERROR_CODES.SYSTEM.DATABASE_ERROR);
-    expect(body.error.details).toContain('connection timeout');
   });
 });

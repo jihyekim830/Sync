@@ -7,7 +7,7 @@ import {
 import { messageKeys } from '@/entities/message/api/query-keys';
 import { getMessages } from '@/entities/message/api/service.client';
 import { type MessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
-import { ApiError } from '@/shared/model/error';
+import { AppError } from '@/shared/model/error';
 
 type PageParam = string | undefined;
 
@@ -17,7 +17,7 @@ interface UseMessagesParams {
   options?: Omit<
     UseSuspenseInfiniteQueryOptions<
       MessagesSelectByRoomIdResult,
-      ApiError,
+      AppError,
       InfiniteData<MessagesSelectByRoomIdResult, PageParam>,
       ReturnType<typeof messageKeys.list>,
       PageParam

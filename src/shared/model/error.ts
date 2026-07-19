@@ -26,8 +26,6 @@ export interface ApiErrorResponse {
   error: {
     code: ErrorCode;
     message?: string;
-    details?: string;
-    errors?: Record<string, string[]>;
   };
 }
 
@@ -42,14 +40,13 @@ export const ZOD_VALIDATION_ERROR = {
   message: 'DB 응답 데이터가 정의된 규격과 다릅니다.',
 } as const;
 
-export class ApiError extends Error {
-  statusCode: number;
-  info: ApiErrorResponse['error'];
+export class AppError extends Error {
+  code: ErrorCode;
 
-  constructor(statusCode: number, errorData: ApiErrorResponse['error']) {
-    super(errorData.message ?? '요청을 처리하는 중 오류가 발생했습니다.');
-    this.name = 'ApiError';
-    this.statusCode = statusCode;
-    this.info = errorData;
+  constructor(code: ErrorCode, message: string) {
+    super(message);
+    this.name = 'AppError';
+    this.code = code;
   }
 }
+
