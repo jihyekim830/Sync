@@ -64,6 +64,7 @@ export default function MessageBubble({ message, isMyMessage }: MessageBubblePro
           <time
             dateTime={createdAt}
             className="px-1 text-[11px] leading-none text-muted-foreground"
+            suppressHydrationWarning
           >
             {formatSentTime(createdAt)}
           </time>

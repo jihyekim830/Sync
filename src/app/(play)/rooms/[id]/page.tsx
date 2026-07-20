@@ -1,7 +1,19 @@
 import { Send } from 'lucide-react';
+import {
+  dehydrate,
+  HydrationBoundary,
+  type InfiniteData,
+  infiniteQueryOptions,
+  QueryClient,
+} from '@tanstack/react-query';
 
+import { messageKeys } from '@/entities/message/api/query-keys';
+import { getMessages } from '@/entities/message/api/service.server';
+import { type MessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
 import { RoomDashboard } from '@/features/view-room-dashboard';
 import { RoomMessageList } from '@/features/view-room-message-list';
+import { createServerClient } from '@/shared/lib/supabase/server';
+import { AppError } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
 import { Textarea } from '@/shared/ui/Textarea';
 
@@ -13,11 +25,22 @@ interface RoomPageProps {
 
 export default async function Room({ params }: RoomPageProps) {
   const { id: roomId } = await params;
+  const queryClient = new QueryClient();
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    await queryClient.prefetchInfiniteQuery(getMessageQueryOptions(roomId, user.id));
+  }
 
   return (
     <div className="flex flex-1 min-h-0 overflow-hidden">
       <section aria-label="중앙 채팅 영역" className="flex flex-col flex-1 min-h-0 overflow-hidden">
-        <RoomMessageList key={roomId} roomId={roomId} />
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <RoomMessageList key={roomId} roomId={roomId} />
+        </HydrationBoundary>
 
         <form aria-label="메시지 입력" className="shrink-0 border-t bg-card p-4 md:px-6">
           <div className="mx-auto flex w-full max-w-3xl items-end gap-3">
@@ -43,4 +66,21 @@ export default async function Room({ params }: RoomPageProps) {
       </aside>
     </div>
   );
+}
+
+function getMessageQueryOptions(roomId: string, userId: string) {
+  type PageParam = string | undefined;
+
+  return infiniteQueryOptions<
+    MessagesSelectByRoomIdResult,
+    AppError,
+    InfiniteData<MessagesSelectByRoomIdResult, PageParam>,
+    ReturnType<typeof messageKeys.list>,
+    PageParam
+  >({
+    queryKey: messageKeys.list(roomId),
+    queryFn: () => getMessages(roomId, userId),
+    initialPageParam: undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
 }
