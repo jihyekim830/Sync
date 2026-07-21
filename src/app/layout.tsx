@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { ReactNode } from 'react';
 
+import Providers from '@/app/providers';
 import { cn } from '@/shared/lib/utils';
 import { Toast } from '@/shared/ui/Toast';
 
@@ -25,7 +26,7 @@ export default function RootLayout({
   return (
     <html lang="ko" className={cn('h-full', 'antialiased', suite.variable)}>
       <body className="flex h-full flex-col bg-background selection:bg-primary/80">
-        {children}
+        <Providers>{children}</Providers>
         <Toast />
       </body>
     </html>

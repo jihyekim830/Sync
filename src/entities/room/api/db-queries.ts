@@ -6,7 +6,8 @@ import {
   RawRoomSelectByInviteCodeResultSchema,
 } from '@/entities/room/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { type DbResult, ZOD_VALIDATION_ERROR } from '@/shared/model/result';
+import { type DbResult } from '@/shared/model/db-query';
+import { ZOD_VALIDATION_ERROR } from '@/shared/model/error';
 
 export async function insertRoom({
   host_id,

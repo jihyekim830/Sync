@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { insertRoom } from '@/entities/room/api/queries';
+import { insertRoom } from '@/entities/room/api/db-queries';
 import { type RoomInsertResult } from '@/entities/room/model/schema';
 import createRoomAction from '@/features/create-room/api/createRoomAction';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { type ActionState } from '@/shared/model/response';
+import { type ActionState } from '@/shared/model/action';
 
 vi.mock('nanoid', () => ({
   nanoid: vi.fn(() => 'MOCK_NANOID_123'),
@@ -14,7 +14,7 @@ vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),
 }));
 
-vi.mock('@/entities/room/api/queries', () => ({
+vi.mock('@/entities/room/api/db-queries', () => ({
   insertRoom: vi.fn(),
 }));
 

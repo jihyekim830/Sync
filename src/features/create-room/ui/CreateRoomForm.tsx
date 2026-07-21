@@ -3,7 +3,7 @@ import { useActionState } from 'react';
 
 import createRoomAction from '@/features/create-room/api/createRoomAction';
 import CreateRoomResult from '@/features/create-room/ui/CreateRoomResult';
-import { createInitialActionState } from '@/shared/model/response';
+import { createInitialActionState } from '@/shared/model/action';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 

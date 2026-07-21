@@ -1,29 +1,60 @@
 'use client';
 
 import { CircleArrowDown, ImageIcon } from 'lucide-react';
-import { useRef } from 'react';
+import { Suspense, useRef } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
+import { QueryErrorResetBoundary } from '@tanstack/react-query';
 
-import { CURRENT_USER_ID, MOCK_MESSAGES } from '@/entities/message/model/mocks';
-import { RoomMessage } from '@/entities/message/model/schema';
+import { useMessages } from '@/entities/message/api/useMessages';
+import { useMessageSubscription } from '@/entities/message/api/useMessageSubscription';
 import MessageBubble from '@/entities/message/ui/MessageBubble';
 import useMessageListScroll from '@/features/view-room-message-list/lib/useMessageListScroll';
+import RoomMessageListSkeleton from '@/features/view-room-message-list/ui/RoomMessageListSkeleton';
 import { Button } from '@/shared/ui/Button';
+import ErrorFallback from '@/shared/ui/ErrorFallback';
 
 interface RoomMessageListProps {
-  messages?: RoomMessage[];
-  currentUserId?: string;
+  roomId: string;
 }
 
-export default function RoomMessageList({
-  messages = MOCK_MESSAGES,
-  currentUserId = CURRENT_USER_ID,
-}: RoomMessageListProps) {
+export default function RoomMessageList({ roomId }: RoomMessageListProps) {
+  return (
+    <QueryErrorResetBoundary>
+      {({ reset }) => (
+        <ErrorBoundary
+          fallbackRender={(props) => (
+            <ErrorFallback {...props} title="메시지를 불러오는 중 오류가 발생했습니다." />
+          )}
+          onReset={reset}
+        >
+          <Suspense fallback={<RoomMessageListSkeleton />}>
+            <RoomMessageListContent roomId={roomId} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+    </QueryErrorResetBoundary>
+  );
+}
+
+function RoomMessageListContent({ roomId }: RoomMessageListProps) {
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useMessages({ roomId });
+  const messages = [...data.pages].reverse().flatMap((page) => page.messages);
+
+  useMessageSubscription({ roomId });
+
+  // TODO: 로그인 기능 구현 후 실제 값으로 교체
+  const currentUserId = 'CURRENT_USER_ID';
+
   const feedRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-
   const { isAwayFromBottom, handleScroll, scrollToBottom } = useMessageListScroll({
     feedRef,
     bottomRef,
+    messages,
+    isLoading: isFetchingNextPage,
+    onReachTop: () => {
+      if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+    },
   });
 
   return (
@@ -34,6 +65,7 @@ export default function RoomMessageList({
         role="log"
         aria-label="메시지 피드"
         aria-live="polite"
+        aria-busy={isFetchingNextPage}
         className="flex-1 min-h-0 overflow-y-auto"
         onScroll={handleScroll}
       >
@@ -44,7 +76,7 @@ export default function RoomMessageList({
                 <MessageBubble
                   key={message.id}
                   message={message}
-                  isMyMessage={message.senderId === currentUserId}
+                  isMyMessage={message.userId === currentUserId}
                 />
               ))}
             </ol>

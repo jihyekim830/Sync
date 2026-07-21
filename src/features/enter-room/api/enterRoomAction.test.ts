@@ -1,21 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { selectRoomByInviteCode } from '@/entities/room/api/queries';
+import { selectRoomByInviteCode } from '@/entities/room/api/db-queries';
 import { type RoomEnterResult } from '@/entities/room/model/schema';
-import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/queries';
+import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/db-queries';
 import enterRoomAction from '@/features/enter-room/api/enterRoomAction';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { type ActionState } from '@/shared/model/response';
+import { type ActionState } from '@/shared/model/action';
 
 vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),
 }));
 
-vi.mock('@/entities/room/api/queries', () => ({
+vi.mock('@/entities/room/api/db-queries', () => ({
   selectRoomByInviteCode: vi.fn(),
 }));
 
-vi.mock('@/entities/room-member/api/queries', () => ({
+vi.mock('@/entities/room-member/api/db-queries', () => ({
   selectRoomMemberCount: vi.fn(),
   upsertRoomMember: vi.fn(),
 }));
