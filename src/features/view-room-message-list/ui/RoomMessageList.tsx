@@ -6,6 +6,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 
 import { useMessages } from '@/entities/message/api/useMessages';
+import { useMessageSubscription } from '@/entities/message/api/useMessageSubscription';
 import MessageBubble from '@/entities/message/ui/MessageBubble';
 import useMessageListScroll from '@/features/view-room-message-list/lib/useMessageListScroll';
 import RoomMessageListSkeleton from '@/features/view-room-message-list/ui/RoomMessageListSkeleton';
@@ -38,6 +39,8 @@ export default function RoomMessageList({ roomId }: RoomMessageListProps) {
 function RoomMessageListContent({ roomId }: RoomMessageListProps) {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useMessages({ roomId });
   const messages = [...data.pages].reverse().flatMap((page) => page.messages);
+
+  useMessageSubscription({ roomId });
 
   // TODO: 로그인 기능 구현 후 실제 값으로 교체
   const currentUserId = 'CURRENT_USER_ID';

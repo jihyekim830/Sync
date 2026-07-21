@@ -8,6 +8,10 @@ vi.mock('@/entities/message/api/useMessages', () => ({
   useMessages: vi.fn(),
 }));
 
+vi.mock('@/entities/message/api/useMessageSubscription', () => ({
+  useMessageSubscription: vi.fn(),
+}));
+
 beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
 });
