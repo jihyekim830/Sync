@@ -3,7 +3,7 @@ import z from 'zod';
 export const MessageTypeSchema = z.enum(['TEXT', 'IMAGE']);
 export type MessageType = z.infer<typeof MessageTypeSchema>;
 
-// Raw Message (DB Schema mapping)
+// Raw Message
 export const RawMessageSchema = z.object({
   id: z.uuid(),
   room_id: z.uuid(),
@@ -14,7 +14,7 @@ export const RawMessageSchema = z.object({
 });
 export type RawMessage = z.infer<typeof RawMessageSchema>;
 
-// Message (transformed to camelCase)
+// Message
 export const MessageSchema = RawMessageSchema.transform((db) => ({
   id: db.id,
   roomId: db.room_id,
@@ -78,3 +78,13 @@ export const MessagesSelectByRoomIdResultSchema = RawMessagesSelectByRoomIdResul
   }),
 );
 export type MessagesSelectByRoomIdResult = z.infer<typeof MessagesSelectByRoomIdResultSchema>;
+
+// Message Insert
+
+export const RawMessageInsertArgsSchema = z.object({
+  room_id: z.uuid(),
+  user_id: z.uuid(),
+  content: z.string(),
+  type: MessageTypeSchema,
+});
+export type RawMessageInsertArgs = z.infer<typeof RawMessageInsertArgsSchema>;
