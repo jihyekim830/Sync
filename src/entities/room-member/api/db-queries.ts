@@ -104,3 +104,25 @@ export async function selectRoomMember({
 
   return { data: parsed.data, error: null };
 }
+
+export async function selectRoomMemberExists({
+  room_id,
+  user_id,
+}: RawRoomMemberSelectArgs): Promise<DbResult<boolean>> {
+  const supabase = await createServerClient();
+
+  const { data, error } = await supabase
+    .from('room_members')
+    .select('room_id')
+    .eq('room_id', room_id)
+    .eq('user_id', user_id)
+    .maybeSingle();
+
+  if (error) {
+    return {
+      data: null,
+      error: { code: error.code, message: error.message, details: error.details },
+    };
+  }
+  return { data: data !== null, error: null };
+}
