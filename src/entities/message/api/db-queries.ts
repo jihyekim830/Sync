@@ -3,16 +3,12 @@ import {
   type RawMessageWithUser,
   RawMessageWithUserSchema,
 } from '@/entities/message/model/schema';
+import { selectRoomMember } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type DbResult } from '@/shared/model/db-query';
-import { ERROR_CODES, ZOD_VALIDATION_ERROR } from '@/shared/model/error';
+import { ZOD_VALIDATION_ERROR } from '@/shared/model/error';
 
 export const MESSAGE_PAGE_SIZE = 30;
-
-const ROOM_MEMBER_NOT_FOUND_ERROR = {
-  code: ERROR_CODES.ROOM.MEMBER_NOT_FOUND,
-  message: '채팅방 참여 정보를 찾을 수 없습니다.',
-} as const;
 
 export async function selectMessagesByRoomId({
   room_id,
@@ -21,15 +17,13 @@ export async function selectMessagesByRoomId({
 }: RawMessagesSelectByRoomIdArgs): Promise<DbResult<RawMessageWithUser[]>> {
   const supabase = await createServerClient();
 
-  const { data: member, error: memberError } = await supabase
-    .from('room_members')
-    .select('joined_at')
-    .eq('room_id', room_id)
-    .eq('user_id', user_id)
-    .single();
+  const { data: member, error: memberError } = await selectRoomMember({
+    room_id,
+    user_id,
+  });
 
-  if (memberError || !member?.joined_at) {
-    return { data: null, error: ROOM_MEMBER_NOT_FOUND_ERROR };
+  if (memberError) {
+    return { data: null, error: memberError };
   }
 
   let query = supabase
