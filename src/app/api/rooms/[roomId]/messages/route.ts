@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/db-queries';
 import { type RawMessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
+import { selectRoomMemberExists } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import {
   type ApiErrorResponse,
   AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
-  type ErrorCode,
+  ROOM_MEMBER_NOT_FOUND_ERROR,
 } from '@/shared/model/error';
 
 export const runtime = 'edge';
@@ -26,37 +27,49 @@ export async function GET(
   }
 
   const { roomId } = await context.params;
+  const { data: hasMembership, error: membershipError } = await selectRoomMemberExists({
+    room_id: roomId,
+    user_id: user.id,
+  });
+
+  if (membershipError) {
+    console.error('[DB Error in membership check]:', membershipError.message);
+    return NextResponse.json<ApiErrorResponse>(
+      {
+        error: {
+          code: ERROR_CODES.SYSTEM.DATABASE_ERROR,
+          message: '메시지를 불러오는 중 오류가 발생했습니다.',
+        },
+      },
+      { status: 500 },
+    );
+  }
+
+  if (!hasMembership) {
+    return NextResponse.json<ApiErrorResponse>(
+      { error: ROOM_MEMBER_NOT_FOUND_ERROR },
+      { status: 403 },
+    );
+  }
+
   const url = new URL(request.url);
   const cursor = url.searchParams.get('cursor') ?? undefined;
-
   const { data, error } = await selectMessagesByRoomId({
     room_id: roomId,
     user_id: user.id,
     cursor,
   });
 
-  if (error) {
-    const isKnownErrorCode = (code: string | undefined): code is ErrorCode => {
-      if (!code) return false;
-      return (
-        code === ERROR_CODES.ROOM.MEMBER_NOT_FOUND ||
-        code === ERROR_CODES.SYSTEM.ZOD_VALIDATION_ERROR
-      );
-    };
-
-    const code = isKnownErrorCode(error.code) ? error.code : ERROR_CODES.SYSTEM.DATABASE_ERROR;
-    const status = code === ERROR_CODES.ROOM.MEMBER_NOT_FOUND ? 403 : 500;
-
-    console.error('[DB Error in Route Handler]:', error.message, error.details);
-
+  if (error || !data) {
+    console.error('[DB Error in Route Handler]:', error?.message);
     return NextResponse.json<ApiErrorResponse>(
       {
         error: {
-          code,
+          code: ERROR_CODES.SYSTEM.DATABASE_ERROR,
           message: '메시지를 불러오는 중 오류가 발생했습니다.',
         },
       },
-      { status },
+      { status: 500 },
     );
   }
 

@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET } from '@/app/api/rooms/[roomId]/messages/route';
 import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/db-queries';
+import { selectRoomMemberExists } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { AUTH_UNAUTHORIZED_ERROR, ERROR_CODES } from '@/shared/model/error';
+import { AUTH_UNAUTHORIZED_ERROR, ERROR_CODES, ROOM_MEMBER_NOT_FOUND_ERROR } from '@/shared/model/error';
 
 vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),
@@ -17,9 +18,18 @@ vi.mock('@/entities/message/api/db-queries', async (importOriginal) => {
   };
 });
 
+vi.mock('@/entities/room-member/api/db-queries', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/entities/room-member/api/db-queries')>();
+  return {
+    ...actual,
+    selectRoomMemberExists: vi.fn(),
+  };
+});
+
 describe('GET /api/rooms/[roomId]/messages', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
   });
 
   it('로그인 유저가 없으면 401을 반환해야 한다', async () => {
@@ -105,10 +115,7 @@ describe('GET /api/rooms/[roomId]/messages', () => {
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
 
-    vi.mocked(selectMessagesByRoomId).mockResolvedValue({
-      data: null,
-      error: { code: ERROR_CODES.ROOM.MEMBER_NOT_FOUND, message: '' },
-    });
+    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: false, error: null });
 
     const response = await GET(new Request('http://localhost/api/rooms/room-id/messages'), {
       params: Promise.resolve({ roomId: 'room-id' }),
@@ -138,3 +145,4 @@ describe('GET /api/rooms/[roomId]/messages', () => {
     expect(body.error.code).toBe(ERROR_CODES.SYSTEM.DATABASE_ERROR);
   });
 });
+
