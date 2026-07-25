@@ -40,6 +40,16 @@ export const ZOD_VALIDATION_ERROR = {
   message: 'DB 응답 데이터가 정의된 규격과 다릅니다.',
 } as const;
 
+export const AUTH_UNAUTHORIZED_ERROR = {
+  code: ERROR_CODES.AUTH.UNAUTHORIZED,
+  message: '로그인이 필요합니다.',
+} as const;
+
+export const ROOM_MEMBER_NOT_FOUND_ERROR = {
+  code: ERROR_CODES.ROOM.MEMBER_NOT_FOUND,
+  message: '채팅방 참여 정보를 찾을 수 없습니다.',
+} as const;
+
 export class AppError extends Error {
   code: ErrorCode;
 
@@ -49,4 +59,3 @@ export class AppError extends Error {
     this.code = code;
   }
 }
-

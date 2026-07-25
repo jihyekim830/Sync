@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/rooms/[roomId]/messages/route';
 import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { ERROR_CODES } from '@/shared/model/error';
+import { AUTH_UNAUTHORIZED_ERROR, ERROR_CODES } from '@/shared/model/error';
 
 vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),
@@ -33,7 +33,7 @@ describe('GET /api/rooms/[roomId]/messages', () => {
 
     expect(response.status).toBe(401);
     const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.AUTH.UNAUTHORIZED);
+    expect(body.error).toEqual(AUTH_UNAUTHORIZED_ERROR);
     expect(selectMessagesByRoomId).not.toHaveBeenCalled();
   });
 

@@ -3,7 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/db-queries';
 import { type RawMessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { type ApiErrorResponse, ERROR_CODES, type ErrorCode } from '@/shared/model/error';
+import {
+  type ApiErrorResponse,
+  AUTH_UNAUTHORIZED_ERROR,
+  ERROR_CODES,
+  type ErrorCode,
+} from '@/shared/model/error';
 
 export const runtime = 'edge';
 
@@ -17,15 +22,7 @@ export async function GET(
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.AUTH.UNAUTHORIZED,
-          message: '로그인이 필요합니다.',
-        },
-      },
-      { status: 401 },
-    );
+    return NextResponse.json<ApiErrorResponse>({ error: AUTH_UNAUTHORIZED_ERROR }, { status: 401 });
   }
 
   const { roomId } = await context.params;

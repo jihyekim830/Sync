@@ -10,12 +10,7 @@ import {
 } from '@/entities/room-member/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type DbResult } from '@/shared/model/db-query';
-import { ERROR_CODES, ZOD_VALIDATION_ERROR } from '@/shared/model/error';
-
-export const ROOM_MEMBER_NOT_FOUND_ERROR = {
-  code: ERROR_CODES.ROOM.MEMBER_NOT_FOUND,
-  message: '채팅방 참여 정보를 찾을 수 없습니다.',
-} as const;
+import { ROOM_MEMBER_NOT_FOUND_ERROR, ZOD_VALIDATION_ERROR } from '@/shared/model/error';
 
 export async function selectRoomMemberCount(
   roomId: string,
