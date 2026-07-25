@@ -45,3 +45,34 @@ export const apiClient = {
   delete: <T>(url: string, options?: Omit<RequestInit, 'method'>) =>
     request<T>(url, { ...options, method: 'DELETE' }),
 };
+
+export async function uploadFile<T>(
+  url: string,
+  file: File,
+  fieldName = 'file',
+  options?: Omit<RequestInit, 'method' | 'body'>,
+): Promise<T> {
+  const formData = new FormData();
+  formData.set(fieldName, file);
+
+  const response = await fetch(url, {
+    ...options,
+    method: 'POST',
+    body: formData,
+    headers: {
+      ...options?.headers,
+    },
+  });
+
+  const body = await response.json();
+
+  if (!response.ok) {
+    const errorBody = body as ApiErrorResponse;
+    throw new AppError(
+      errorBody.error.code,
+      errorBody.error.message ?? '파일 업로드에 실패했습니다.',
+    );
+  }
+
+  return body as T;
+}
