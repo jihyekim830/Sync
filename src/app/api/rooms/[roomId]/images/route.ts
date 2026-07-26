@@ -63,7 +63,20 @@ export async function POST(
   }
 
   const formData = await request.formData().catch(() => null);
-  const image = formData?.get('image');
+
+  if (!formData) {
+    return NextResponse.json<ApiErrorResponse>(
+      {
+        error: {
+          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          message: '유효하지 않은 요청 형식입니다.',
+        },
+      },
+      { status: 400 },
+    );
+  }
+
+  const image = formData.get('image');
 
   if (!image || typeof image === 'string') {
     return NextResponse.json<ApiErrorResponse>(
@@ -91,9 +104,8 @@ export async function POST(
     );
   }
 
-  const tempPath = `temp/${roomId}/${Date.now()}-${nanoid()}.${fileExtension}`;
-
-  const { error: uploadError } = await supabase.storage.from('messages').upload(tempPath, image, {
+  const uploadPath = `${roomId}/${Date.now()}-${nanoid()}.${fileExtension}`;
+  const { error: uploadError } = await supabase.storage.from('messages').upload(uploadPath, image, {
     contentType: image.type,
   });
 
@@ -111,5 +123,9 @@ export async function POST(
     );
   }
 
-  return NextResponse.json({ tempPath }, { status: 201 });
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from('messages').getPublicUrl(uploadPath);
+
+  return NextResponse.json({ imageUrl: publicUrl, storagePath: uploadPath }, { status: 201 });
 }
