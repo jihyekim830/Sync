@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { MESSAGE_PAGE_SIZE, selectMessagesByRoomId } from '@/entities/message/api/db-queries';
-import { type RawMessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
+import {
+  insertMessage,
+  MESSAGE_PAGE_SIZE,
+  selectMessagesByRoomId,
+} from '@/entities/message/api/db-queries';
+import {
+  type RawMessagesSelectByRoomIdResult,
+  type RawMessageWithUser,
+} from '@/entities/message/model/schema';
 import { selectRoomMemberExists } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import {
@@ -13,6 +20,33 @@ import {
 
 export const runtime = 'edge';
 
+const MAX_TEXT_MESSAGE_LENGTH = 2_000;
+const MESSAGE_IMAGE_BUCKET = 'messages';
+
+function isValidMessageImageUrl(content: string, roomId: string) {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+  if (!supabaseUrl) return false;
+
+  try {
+    const expectedStorageUrl = new URL(
+      `/storage/v1/object/public/${MESSAGE_IMAGE_BUCKET}/${roomId}/`,
+      supabaseUrl,
+    );
+    const imageUrl = new URL(content);
+
+    return (
+      imageUrl.origin === expectedStorageUrl.origin &&
+      imageUrl.pathname.startsWith(expectedStorageUrl.pathname) &&
+      imageUrl.pathname.length > expectedStorageUrl.pathname.length &&
+      !imageUrl.pathname.slice(expectedStorageUrl.pathname.length).includes('%') &&
+      !imageUrl.search &&
+      !imageUrl.hash
+    );
+  } catch {
+    return false;
+  }
+}
 export async function GET(
   request: NextRequest | Request,
   context: { params: Promise<{ roomId: string }> },
@@ -87,4 +121,139 @@ export async function GET(
     },
     { status: 200 },
   );
+}
+
+export async function POST(
+  request: NextRequest | Request,
+  context: { params: Promise<{ roomId: string }> },
+) {
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json<ApiErrorResponse>({ error: AUTH_UNAUTHORIZED_ERROR }, { status: 401 });
+  }
+
+  const { roomId } = await context.params;
+  const { data: hasMembership, error: membershipError } = await selectRoomMemberExists({
+    room_id: roomId,
+    user_id: user.id,
+  });
+
+  if (membershipError) {
+    console.error('[DB Error in membership check]:', membershipError.message);
+
+    return NextResponse.json<ApiErrorResponse>(
+      {
+        error: {
+          code: ERROR_CODES.SYSTEM.DATABASE_ERROR,
+          message: '메시지를 전송하지 못했습니다.',
+        },
+      },
+      { status: 500 },
+    );
+  }
+
+  if (!hasMembership) {
+    return NextResponse.json<ApiErrorResponse>(
+      { error: ROOM_MEMBER_NOT_FOUND_ERROR },
+      { status: 403 },
+    );
+  }
+
+  const body = await request.json().catch(() => null);
+
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json<ApiErrorResponse>(
+      {
+        error: {
+          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          message: '유효하지 않은 요청 형식입니다.',
+        },
+      },
+      { status: 400 },
+    );
+  }
+
+  const { type, content: rawContent } = body as Record<string, unknown>;
+
+  if (type !== 'TEXT' && type !== 'IMAGE') {
+    return NextResponse.json<ApiErrorResponse>(
+      {
+        error: {
+          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          message: '올바른 메시지 타입이 아닙니다.',
+        },
+      },
+      { status: 400 },
+    );
+  }
+
+  const content = typeof rawContent === 'string' ? rawContent.trim() : '';
+
+  if (!content) {
+    return NextResponse.json<ApiErrorResponse>(
+      {
+        error: {
+          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          message: '메시지 내용이 없습니다.',
+        },
+      },
+      { status: 400 },
+    );
+  }
+
+  if (type === 'TEXT' && content.length > MAX_TEXT_MESSAGE_LENGTH) {
+    return NextResponse.json<ApiErrorResponse>(
+      {
+        error: {
+          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          message: `메시지 내용은 ${MAX_TEXT_MESSAGE_LENGTH.toLocaleString()}자 이하여야 합니다.`,
+        },
+      },
+      { status: 400 },
+    );
+  }
+
+  if (type === 'IMAGE' && !isValidMessageImageUrl(content, roomId)) {
+    return NextResponse.json<ApiErrorResponse>(
+      {
+        error: {
+          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          message: '유효하지 않은 이미지 URL입니다.',
+        },
+      },
+      { status: 400 },
+    );
+  }
+
+  const { data, error } = await insertMessage({
+    room_id: roomId,
+    user_id: user.id,
+    content,
+    type,
+  });
+
+  if (error || !data) {
+    console.error('[DB Error in Route Handler]:', error?.message);
+
+    const code =
+      error?.code === ERROR_CODES.SYSTEM.ZOD_VALIDATION_ERROR
+        ? ERROR_CODES.SYSTEM.ZOD_VALIDATION_ERROR
+        : ERROR_CODES.SYSTEM.DATABASE_ERROR;
+
+    return NextResponse.json<ApiErrorResponse>(
+      {
+        error: {
+          code,
+          message: '메시지를 전송하지 못했습니다.',
+        },
+      },
+      { status: 500 },
+    );
+  }
+
+  return NextResponse.json<RawMessageWithUser>(data, { status: 201 });
 }
