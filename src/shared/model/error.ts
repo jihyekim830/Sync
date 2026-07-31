@@ -3,6 +3,7 @@ export const AUTH_ERRORS = {
 } as const;
 
 export const ROOM_ERRORS = {
+  INVALID_ID: 'ROOM_INVALID_ID',
   MEMBER_NOT_FOUND: 'ROOM_MEMBER_NOT_FOUND',
 } as const;
 
@@ -44,6 +45,11 @@ export const ZOD_VALIDATION_ERROR = {
 export const AUTH_UNAUTHORIZED_ERROR = {
   code: ERROR_CODES.AUTH.UNAUTHORIZED,
   message: '로그인이 필요합니다.',
+} as const;
+
+export const ROOM_ID_INVALID_ERROR = {
+  code: ERROR_CODES.ROOM.INVALID_ID,
+  message: '유효하지 않은 채팅방 ID입니다.',
 } as const;
 
 export const ROOM_MEMBER_NOT_FOUND_ERROR = {

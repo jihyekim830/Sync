@@ -6,6 +6,7 @@ import { createServerClient } from '@/shared/lib/supabase/server';
 import {
   AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
+  ROOM_ID_INVALID_ERROR,
   ROOM_MEMBER_NOT_FOUND_ERROR,
 } from '@/shared/model/error';
 
@@ -32,15 +33,55 @@ describe('POST /api/rooms/[roomId]/images', () => {
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
 
     const response = await POST(
-      new Request('http://localhost/api/rooms/room-id/images', { method: 'POST' }),
+      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images', {
+        method: 'POST',
+      }),
       {
-        params: Promise.resolve({ roomId: 'room-id' }),
+        params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
       },
     );
 
     expect(response.status).toBe(401);
     const body = await response.json();
     expect(body.error).toEqual(AUTH_UNAUTHORIZED_ERROR);
+  });
+
+  it('UUID 형식이 아닌 roomId는 DB 조회 없이 공통 Room error와 400을 반환해야 한다', async () => {
+    vi.mocked(createServerClient).mockResolvedValue({
+      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
+    } as unknown as Awaited<ReturnType<typeof createServerClient>>);
+    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+
+    const response = await POST(
+      new Request('http://localhost/api/rooms/not-a-uuid/images', { method: 'POST' }),
+      { params: Promise.resolve({ roomId: 'not-a-uuid' }) },
+    );
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toEqual(ROOM_ID_INVALID_ERROR);
+    expect(selectRoomMemberExists).not.toHaveBeenCalled();
+  });
+
+  it('방 멤버십 조회가 실패하면 500을 반환해야 한다', async () => {
+    vi.mocked(createServerClient).mockResolvedValue({
+      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
+    } as unknown as Awaited<ReturnType<typeof createServerClient>>);
+    vi.mocked(selectRoomMemberExists).mockResolvedValue({
+      data: null,
+      error: { message: 'membership lookup failed' },
+    } as Awaited<ReturnType<typeof selectRoomMemberExists>>);
+
+    const response = await POST(
+      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images', {
+        method: 'POST',
+      }),
+      { params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }) },
+    );
+
+    expect(response.status).toBe(500);
+    const body = await response.json();
+    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.DATABASE_ERROR);
   });
 
   it('방 멤버가 아니면 403을 반환해야 한다', async () => {
@@ -50,9 +91,11 @@ describe('POST /api/rooms/[roomId]/images', () => {
     vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: false, error: null });
 
     const response = await POST(
-      new Request('http://localhost/api/rooms/room-id/images', { method: 'POST' }),
+      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images', {
+        method: 'POST',
+      }),
       {
-        params: Promise.resolve({ roomId: 'room-id' }),
+        params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
       },
     );
 
@@ -61,7 +104,7 @@ describe('POST /api/rooms/[roomId]/images', () => {
     expect(body.error).toEqual(ROOM_MEMBER_NOT_FOUND_ERROR);
   });
 
-  it('이미지 파일이 없거나 텍스트 형식이면 400을 반환해야 한다', async () => {
+  it('image 필드가 텍스트이면 400을 반환해야 한다', async () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
@@ -70,10 +113,60 @@ describe('POST /api/rooms/[roomId]/images', () => {
     const formData = new FormData();
     formData.set('image', 'this is text not a file');
 
-    const req = new Request('http://localhost/api/rooms/room-id/images', { method: 'POST' });
+    const req = new Request(
+      'http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images',
+      { method: 'POST' },
+    );
     req.formData = async () => formData;
 
-    const response = await POST(req, { params: Promise.resolve({ roomId: 'room-id' }) });
+    const response = await POST(req, {
+      params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
+    });
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
+  });
+
+  it('image 필드가 없으면 400을 반환해야 한다', async () => {
+    vi.mocked(createServerClient).mockResolvedValue({
+      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
+    } as unknown as Awaited<ReturnType<typeof createServerClient>>);
+    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+
+    const formData = new FormData();
+    const req = new Request(
+      'http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images',
+      { method: 'POST' },
+    );
+    req.formData = async () => formData;
+
+    const response = await POST(req, {
+      params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
+    });
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
+  });
+
+  it('빈 이미지 파일이면 400을 반환해야 한다', async () => {
+    vi.mocked(createServerClient).mockResolvedValue({
+      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
+    } as unknown as Awaited<ReturnType<typeof createServerClient>>);
+    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+
+    const formData = new FormData();
+    formData.set('image', new File([], 'empty.png', { type: 'image/png' }));
+    const req = new Request(
+      'http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images',
+      { method: 'POST' },
+    );
+    req.formData = async () => formData;
+
+    const response = await POST(req, {
+      params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
+    });
 
     expect(response.status).toBe(400);
     const body = await response.json();
@@ -90,10 +183,15 @@ describe('POST /api/rooms/[roomId]/images', () => {
     const formData = new FormData();
     formData.set('image', file);
 
-    const req = new Request('http://localhost/api/rooms/room-id/images', { method: 'POST' });
+    const req = new Request(
+      'http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images',
+      { method: 'POST' },
+    );
     req.formData = async () => formData;
 
-    const response = await POST(req, { params: Promise.resolve({ roomId: 'room-id' }) });
+    const response = await POST(req, {
+      params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
+    });
 
     expect(response.status).toBe(400);
     const body = await response.json();
@@ -103,7 +201,9 @@ describe('POST /api/rooms/[roomId]/images', () => {
   it('성공 시 201과 imageUrl을 반환해야 한다', async () => {
     const upload = vi.fn().mockResolvedValue({ error: null });
     const getPublicUrl = vi.fn(() => ({
-      data: { publicUrl: 'https://example.com/messages/room-id/test.png' },
+      data: {
+        publicUrl: 'https://example.com/messages/d3b07384-d113-4956-a5cc-9c6001d8985c/test.png',
+      },
     }));
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
@@ -117,16 +217,26 @@ describe('POST /api/rooms/[roomId]/images', () => {
     const formData = new FormData();
     formData.set('image', file);
 
-    const req = new Request('http://localhost/api/rooms/room-id/images', { method: 'POST' });
+    const req = new Request(
+      'http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images',
+      { method: 'POST' },
+    );
     req.formData = async () => formData;
 
-    const response = await POST(req, { params: Promise.resolve({ roomId: 'room-id' }) });
+    const response = await POST(req, {
+      params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
+    });
 
     expect(response.status).toBe(201);
     const body = await response.json();
-    expect(body.imageUrl).toBe('https://example.com/messages/room-id/test.png');
-    expect(upload).toHaveBeenCalledOnce();
-    expect(getPublicUrl).toHaveBeenCalledOnce();
+    expect(body.imageUrl).toBe(
+      'https://example.com/messages/d3b07384-d113-4956-a5cc-9c6001d8985c/test.png',
+    );
+    expect(body.storagePath).toMatch(
+      /^d3b07384-d113-4956-a5cc-9c6001d8985c\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.png$/i,
+    );
+    expect(upload).toHaveBeenCalledWith(body.storagePath, file, { contentType: 'image/png' });
+    expect(getPublicUrl).toHaveBeenCalledWith(body.storagePath);
   });
 
   it('이미지 업로드 실패 시 500을 반환해야 한다', async () => {
@@ -143,10 +253,15 @@ describe('POST /api/rooms/[roomId]/images', () => {
     const formData = new FormData();
     formData.set('image', file);
 
-    const req = new Request('http://localhost/api/rooms/room-id/images', { method: 'POST' });
+    const req = new Request(
+      'http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images',
+      { method: 'POST' },
+    );
     req.formData = async () => formData;
 
-    const response = await POST(req, { params: Promise.resolve({ roomId: 'room-id' }) });
+    const response = await POST(req, {
+      params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
+    });
 
     expect(response.status).toBe(500);
     const body = await response.json();
@@ -166,10 +281,15 @@ describe('POST /api/rooms/[roomId]/images', () => {
     const formData = new FormData();
     formData.set('image', largeFile);
 
-    const req = new Request('http://localhost/api/rooms/room-id/images', { method: 'POST' });
+    const req = new Request(
+      'http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images',
+      { method: 'POST' },
+    );
     req.formData = async () => formData;
 
-    const response = await POST(req, { params: Promise.resolve({ roomId: 'room-id' }) });
+    const response = await POST(req, {
+      params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
+    });
 
     expect(response.status).toBe(400);
     const body = await response.json();
@@ -182,12 +302,17 @@ describe('POST /api/rooms/[roomId]/images', () => {
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
     vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
 
-    const req = new Request('http://localhost/api/rooms/room-id/images', { method: 'POST' });
+    const req = new Request(
+      'http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images',
+      { method: 'POST' },
+    );
     req.formData = async () => {
       throw new Error('formData parse error');
     };
 
-    const response = await POST(req, { params: Promise.resolve({ roomId: 'room-id' }) });
+    const response = await POST(req, {
+      params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
+    });
 
     expect(response.status).toBe(400);
     const body = await response.json();

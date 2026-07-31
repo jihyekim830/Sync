@@ -9,12 +9,14 @@ import {
   type RawMessagesSelectByRoomIdResult,
   type RawMessageWithUser,
 } from '@/entities/message/model/schema';
+import { RoomIdSchema } from '@/entities/room/model/schema';
 import { selectRoomMemberExists } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import {
   type ApiErrorResponse,
   AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
+  ROOM_ID_INVALID_ERROR,
   ROOM_MEMBER_NOT_FOUND_ERROR,
 } from '@/shared/model/error';
 
@@ -61,6 +63,11 @@ export async function GET(
   }
 
   const { roomId } = await context.params;
+
+  if (!RoomIdSchema.safeParse(roomId).success) {
+    return NextResponse.json<ApiErrorResponse>({ error: ROOM_ID_INVALID_ERROR }, { status: 400 });
+  }
+
   const { data: hasMembership, error: membershipError } = await selectRoomMemberExists({
     room_id: roomId,
     user_id: user.id,
@@ -137,6 +144,10 @@ export async function POST(
   }
 
   const { roomId } = await context.params;
+
+  if (!RoomIdSchema.safeParse(roomId).success) {
+    return NextResponse.json<ApiErrorResponse>({ error: ROOM_ID_INVALID_ERROR }, { status: 400 });
+  }
   const { data: hasMembership, error: membershipError } = await selectRoomMemberExists({
     room_id: roomId,
     user_id: user.id,
