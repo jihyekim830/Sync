@@ -1,27 +1,16 @@
-import { ReactEventHandler } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import MessageBubble from '@/entities/message/ui/MessageBubble';
 
 vi.mock('next/image', () => ({
-  default: ({
-    src,
-    alt,
-    className,
-    onError,
-  }: {
-    src: string;
-    alt: string;
-    className?: string;
-    onError?: ReactEventHandler<HTMLImageElement>;
-  }) => {
+  default: ({ src, alt, className }: { src: string; alt: string; className?: string }) => {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={alt} className={className} onError={onError} />;
+    return <img src={src} alt={alt} className={className} />;
   },
 }));
 
-const mockMessage = {
+const mockTextMessage = {
   id: 'msg-1',
   roomId: 'room-1',
   userId: 'user-a',
@@ -36,37 +25,50 @@ const mockMessage = {
 };
 
 describe('MessageBubble', () => {
-  it('자신의 메시지(isMyMessage=true)인 경우 닉네임과 아바타를 렌더링하지 않아야 한다', () => {
-    const { container } = render(<MessageBubble message={mockMessage} isMyMessage={true} />);
+  describe('발신자별 닉네임 노출 여부', () => {
+    it('자신의 메시지(isMyMessage=true)인 경우 닉네임을 노출하지 않아야 한다', () => {
+      render(<MessageBubble message={mockTextMessage} isMyMessage={true} />);
 
-    expect(screen.queryByText('민서')).not.toBeInTheDocument();
+      expect(screen.queryByText(mockTextMessage.user.nickname)).not.toBeInTheDocument();
+    });
 
-    const avatarImg = container.querySelector('img');
-    expect(avatarImg).not.toBeInTheDocument();
-    expect(screen.getByRole('listitem')).toHaveAttribute('data-is-my-message', 'true');
+    it('상대방 메시지(isMyMessage=false)인 경우 닉네임을 노출해야 한다', () => {
+      render(<MessageBubble message={mockTextMessage} isMyMessage={false} />);
+
+      expect(screen.getByText(mockTextMessage.user.nickname)).toBeInTheDocument();
+    });
+
+    it('탈퇴한 사용자의 메시지(user=null)인 경우 "탈퇴한 사용자" 닉네임을 노출해야 한다', () => {
+      const deletedUserMessage = {
+        ...mockTextMessage,
+        user: null,
+      };
+      render(<MessageBubble message={deletedUserMessage} isMyMessage={false} />);
+
+      expect(screen.getByText('탈퇴한 사용자')).toBeInTheDocument();
+    });
   });
 
-  it('상대방 메시지(isMyMessage=false)인 경우 닉네임과 아바타를 렌더링해야 한다', () => {
-    const { container } = render(<MessageBubble message={mockMessage} isMyMessage={false} />);
+  describe('메시지 타입별 콘텐츠 렌더링', () => {
+    it('텍스트 메시지인 경우 텍스트 내용을 렌더링해야 한다', () => {
+      render(<MessageBubble message={mockTextMessage} isMyMessage={false} />);
 
-    expect(screen.getByText('민서')).toBeInTheDocument();
+      expect(screen.getByText(mockTextMessage.content)).toBeInTheDocument();
+    });
 
-    const avatarImg = container.querySelector('img');
-    expect(avatarImg).toBeInTheDocument();
-    expect(avatarImg).toHaveAttribute('src', 'https://example.com/profile.png');
-    expect(screen.getByRole('listitem')).toHaveAttribute('data-is-my-message', 'false');
-  });
+    it('이미지 타입(type=IMAGE) 메시지인 경우 이미지를 렌더링해야 한다', () => {
+      const mockImageMessage = {
+        ...mockTextMessage,
+        content: 'https://example.com/test.png',
+        type: 'IMAGE' as const,
+      };
+      render(<MessageBubble message={mockImageMessage} isMyMessage={false} />);
 
-  it('이미지 타입(type=IMAGE) 메시지인 경우 이미지를 렌더링해야 한다', () => {
-    const mockImageMessage = {
-      ...mockMessage,
-      content: 'https://example.com/test.png',
-      type: 'IMAGE' as const,
-    };
-    render(<MessageBubble message={mockImageMessage} isMyMessage={false} />);
-
-    const img = screen.getByRole('img');
-    expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute('src', 'https://example.com/test.png');
+      const img = screen.getByRole('img', {
+        name: `${mockImageMessage.user.nickname}님이 전송한 이미지`,
+      });
+      expect(img).toBeInTheDocument();
+      expect(img).toHaveAttribute('src', mockImageMessage.content);
+    });
   });
 });

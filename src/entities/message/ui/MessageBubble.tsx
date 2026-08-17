@@ -10,12 +10,15 @@ interface MessageBubbleProps {
   isMyMessage: boolean;
 }
 
-const DEFAULT_NICKNAME = '알 수 없음';
+const DELETED_USER_NICKNAME = '탈퇴한 사용자';
 
 export default function MessageBubble({ message, isMyMessage }: MessageBubbleProps) {
-  const nickname = message.user?.nickname ?? DEFAULT_NICKNAME;
-  const profileImg = message.user?.profileImg ?? undefined;
+  const nickname = message.user?.nickname ?? DELETED_USER_NICKNAME;
+  const profileImg = message.user?.profileImg;
   const createdAt = message.createdAt.toISOString();
+
+  const isImageMessage = message.type === 'IMAGE';
+  const isTextMessage = message.type === 'TEXT';
 
   return (
     <li
@@ -43,19 +46,21 @@ export default function MessageBubble({ message, isMyMessage }: MessageBubblePro
             <span className="px-1 text-xs font-medium text-muted-foreground">{nickname}</span>
           )}
           <div
-            className={cn('rounded-lg px-3 py-2 text-sm leading-6 shadow-sm', {
-              'rounded-br-sm bg-primary text-primary-foreground': isMyMessage,
-              'rounded-bl-sm bg-muted text-foreground': !isMyMessage,
+            className={cn('text-sm leading-6', {
+              'rounded-lg px-3 py-2 shadow-sm': isTextMessage,
+              'p-0 bg-transparent shadow-none': isImageMessage,
+              'rounded-br-sm bg-primary text-primary-foreground': isMyMessage && isTextMessage,
+              'rounded-bl-sm bg-muted text-foreground': !isMyMessage && isTextMessage,
             })}
           >
-            {message.type === 'IMAGE' ? (
+            {isImageMessage ? (
               <Image
                 src={message.content}
                 alt={`${nickname}님이 전송한 이미지`}
-                width={320}
-                height={200}
+                width={800}
+                height={600}
                 unoptimized
-                className="max-h-64 w-full min-w-48 rounded-md object-cover"
+                className="h-auto w-auto max-h-80 max-w-full rounded-lg object-contain"
               />
             ) : (
               <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>

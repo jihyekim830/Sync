@@ -3,9 +3,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   insertMessage,
   MESSAGE_PAGE_SIZE,
+  selectMessageById,
   selectMessagesByRoomId,
 } from '@/entities/message/api/db-queries';
 import {
+  MessageIdSchema,
   type RawMessagesSelectByRoomIdResult,
   type RawMessageWithUser,
 } from '@/entities/message/model/schema';
@@ -16,6 +18,9 @@ import {
   type ApiErrorResponse,
   AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
+  MESSAGE_CONTENT_INVALID_ERROR,
+  MESSAGE_ID_CONFLICT_ERROR,
+  MESSAGE_ID_INVALID_ERROR,
   ROOM_ID_INVALID_ERROR,
   ROOM_MEMBER_NOT_FOUND_ERROR,
 } from '@/shared/model/error';
@@ -178,26 +183,16 @@ export async function POST(
 
   if (!body || typeof body !== 'object') {
     return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
-          message: '유효하지 않은 요청 형식입니다.',
-        },
-      },
+      { error: MESSAGE_CONTENT_INVALID_ERROR },
       { status: 400 },
     );
   }
 
-  const { type, content: rawContent } = body as Record<string, unknown>;
+  const { id: rawId, type, content: rawContent } = body as Record<string, unknown>;
 
   if (type !== 'TEXT' && type !== 'IMAGE') {
     return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
-          message: '올바른 메시지 타입이 아닙니다.',
-        },
-      },
+      { error: MESSAGE_CONTENT_INVALID_ERROR },
       { status: 400 },
     );
   }
@@ -206,46 +201,74 @@ export async function POST(
 
   if (!content) {
     return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
-          message: '메시지 내용이 없습니다.',
-        },
-      },
+      { error: MESSAGE_CONTENT_INVALID_ERROR },
       { status: 400 },
     );
   }
 
   if (type === 'TEXT' && content.length > MAX_TEXT_MESSAGE_LENGTH) {
     return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
-          message: `메시지 내용은 ${MAX_TEXT_MESSAGE_LENGTH.toLocaleString()}자 이하여야 합니다.`,
-        },
-      },
+      { error: MESSAGE_CONTENT_INVALID_ERROR },
       { status: 400 },
     );
   }
 
+  const parsedMessageId = MessageIdSchema.safeParse(rawId);
+
+  if (!parsedMessageId.success) {
+    return NextResponse.json<ApiErrorResponse>(
+      { error: MESSAGE_ID_INVALID_ERROR },
+      { status: 400 },
+    );
+  }
+
+  const id = parsedMessageId.data;
+
   if (type === 'IMAGE' && !isValidMessageImageUrl(content, roomId)) {
     return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
-          message: '유효하지 않은 이미지 URL입니다.',
-        },
-      },
+      { error: MESSAGE_CONTENT_INVALID_ERROR },
       { status: 400 },
     );
   }
 
   const { data, error } = await insertMessage({
+    id,
     room_id: roomId,
     user_id: user.id,
     content,
     type,
   });
+
+  if (error?.code === ERROR_CODES.MESSAGE.ID_CONFLICT) {
+    const { data: existingMessage, error: existingMessageError } = await selectMessageById({
+      id,
+      room_id: roomId,
+      user_id: user.id,
+    });
+
+    if (existingMessageError) {
+      console.error('[DB Error while resolving duplicate message]:', existingMessageError.message);
+
+      return NextResponse.json<ApiErrorResponse>(
+        {
+          error: {
+            code: ERROR_CODES.SYSTEM.DATABASE_ERROR,
+            message: '메시지를 전송하지 못했습니다.',
+          },
+        },
+        { status: 500 },
+      );
+    }
+
+    if (existingMessage && existingMessage.type === type && existingMessage.content === content) {
+      return NextResponse.json<RawMessageWithUser>(existingMessage, { status: 200 });
+    }
+
+    return NextResponse.json<ApiErrorResponse>(
+      { error: MESSAGE_ID_CONFLICT_ERROR },
+      { status: 409 },
+    );
+  }
 
   if (error || !data) {
     console.error('[DB Error in Route Handler]:', error?.message);

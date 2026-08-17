@@ -229,14 +229,14 @@ describe('POST /api/rooms/[roomId]/images', () => {
 
     expect(response.status).toBe(201);
     const body = await response.json();
-    expect(body.imageUrl).toBe(
+    expect(body.image_url).toBe(
       'https://example.com/messages/d3b07384-d113-4956-a5cc-9c6001d8985c/test.png',
     );
-    expect(body.storagePath).toMatch(
+    expect(body.storage_path).toMatch(
       /^d3b07384-d113-4956-a5cc-9c6001d8985c\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.png$/i,
     );
-    expect(upload).toHaveBeenCalledWith(body.storagePath, file, { contentType: 'image/png' });
-    expect(getPublicUrl).toHaveBeenCalledWith(body.storagePath);
+    expect(upload).toHaveBeenCalledWith(body.storage_path, file, { contentType: 'image/png' });
+    expect(getPublicUrl).toHaveBeenCalledWith(body.storage_path);
   });
 
   it('이미지 업로드 실패 시 500을 반환해야 한다', async () => {

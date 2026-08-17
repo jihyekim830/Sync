@@ -11,6 +11,9 @@ import { createServerClient } from '@/shared/lib/supabase/server';
 import {
   AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
+  MESSAGE_CONTENT_INVALID_ERROR,
+  MESSAGE_ID_CONFLICT_ERROR,
+  MESSAGE_ID_INVALID_ERROR,
   ROOM_ID_INVALID_ERROR,
   ROOM_MEMBER_NOT_FOUND_ERROR,
 } from '@/shared/model/error';
@@ -19,12 +22,15 @@ vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),
 }));
 
+const mockSelectMessageById = vi.hoisted(() => vi.fn());
+
 vi.mock('@/entities/message/api/db-queries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/entities/message/api/db-queries')>();
   return {
     ...actual,
     selectMessagesByRoomId: vi.fn(),
     insertMessage: vi.fn(),
+    selectMessageById: mockSelectMessageById,
   };
 });
 
@@ -35,6 +41,11 @@ vi.mock('@/entities/room-member/api/db-queries', async (importOriginal) => {
     selectRoomMemberExists: vi.fn(),
   };
 });
+
+const mockRoomId = 'd3b07384-d113-4956-a5cc-9c6001d8985c';
+const mockUserId = 'e2c07384-d113-4956-a5cc-9c6001d8985d';
+const mockMessageId = 'f1a07384-d113-4956-a5cc-9c6001d8985e';
+const mockSupabaseUrl = 'https://project-ref.supabase.co';
 
 function mockUserSession(userId: string | null) {
   vi.mocked(createServerClient).mockResolvedValue({
@@ -47,6 +58,26 @@ function mockUserSession(userId: string | null) {
   } as unknown as Awaited<ReturnType<typeof createServerClient>>);
 }
 
+function createDbErrorResult(error: { code?: string; message?: string; details?: string } = {}) {
+  return {
+    data: null,
+    error: { code: '', message: '', details: '', ...error },
+  };
+}
+
+function createMockMessage(overrides?: { id?: string; content?: string; type?: 'TEXT' | 'IMAGE' }) {
+  return {
+    id: mockMessageId,
+    room_id: mockRoomId,
+    user_id: mockUserId,
+    content: '테스트 메시지',
+    type: 'TEXT' as const,
+    created_at: new Date('2026-07-22T00:00:00.000Z'),
+    user: { id: mockUserId, nickname: '길동', profile_img: null },
+    ...overrides,
+  };
+}
+
 describe('GET /api/rooms/[roomId]/messages', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -56,12 +87,9 @@ describe('GET /api/rooms/[roomId]/messages', () => {
   it('로그인 유저가 없으면 401을 반환해야 한다', async () => {
     mockUserSession(null);
 
-    const response = await GET(
-      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/messages'),
-      {
-        params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
-      },
-    );
+    const response = await GET(new Request(`http://localhost/api/rooms/${mockRoomId}/messages`), {
+      params: Promise.resolve({ roomId: mockRoomId }),
+    });
 
     expect(response.status).toBe(401);
     const body = await response.json();
@@ -83,102 +111,77 @@ describe('GET /api/rooms/[roomId]/messages', () => {
     expect(selectMessagesByRoomId).not.toHaveBeenCalled();
   });
 
-  it('조회된 데이터가 페이지 사이즈를 초과할 경우, 해당 사이즈만큼만 반환하고 has_more=true를 반환해야 한다', async () => {
+  it('채팅방 비참여 오류 발생 시 403을 반환해야 한다', async () => {
     mockUserSession('user-id');
-
-    const mockMessages = Array.from({ length: MESSAGE_PAGE_SIZE + 1 }, (_, i) => ({
-      id: `id-${i}`,
-      room_id: 'd3b07384-d113-4956-a5cc-9c6001d8985c',
-      user_id: 'user-id',
-      content: `message ${i}`,
-      type: 'TEXT' as const,
-      created_at: new Date(new Date('2026-07-01T00:00:00.000Z').getTime() + i * 1000),
-      user: null,
-    }));
-
-    vi.mocked(selectMessagesByRoomId).mockResolvedValue({
-      data: mockMessages,
-      error: null,
-    });
-
-    const response = await GET(
-      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/messages'),
-      {
-        params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
-      },
-    );
-
-    expect(response.status).toBe(200);
-    const body = await response.json();
-
-    expect(body.has_more).toBe(true);
-    expect(body.messages.length).toBe(MESSAGE_PAGE_SIZE);
-  });
-
-  it('조회된 데이터가 페이지 사이즈 이하일 경우, 잘라내기 없이 데이터 전체와 has_more=false를 반환해야 한다', async () => {
-    mockUserSession('user-id');
-
-    const testSize = Math.max(1, Math.floor(MESSAGE_PAGE_SIZE / 2));
-    const mockMessages = Array.from({ length: testSize }, (_, i) => ({
-      id: `id-${i}`,
-      room_id: 'd3b07384-d113-4956-a5cc-9c6001d8985c',
-      user_id: 'user-id',
-      content: `message ${i}`,
-      type: 'TEXT' as const,
-      created_at: new Date(new Date('2026-07-01T00:00:00.000Z').getTime() + i * 1000),
-      user: null,
-    }));
-
-    vi.mocked(selectMessagesByRoomId).mockResolvedValue({
-      data: mockMessages,
-      error: null,
-    });
-
-    const response = await GET(
-      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/messages'),
-      {
-        params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
-      },
-    );
-
-    expect(response.status).toBe(200);
-    const body = await response.json();
-
-    expect(body.has_more).toBe(false);
-    expect(body.messages.length).toBe(testSize);
-  });
-
-  it('채팅방 비참여 오류(ROOM_MEMBER_NOT_FOUND) 발생 시 403을 반환해야 한다', async () => {
-    mockUserSession('user-id');
-
     vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: false, error: null });
 
-    const response = await GET(
-      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/messages'),
-      {
-        params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
-      },
-    );
+    const response = await GET(new Request(`http://localhost/api/rooms/${mockRoomId}/messages`), {
+      params: Promise.resolve({ roomId: mockRoomId }),
+    });
 
     expect(response.status).toBe(403);
     const body = await response.json();
     expect(body.error.code).toBe(ERROR_CODES.ROOM.MEMBER_NOT_FOUND);
   });
 
-  it('기타 데이터베이스 에러 발생 시 500을 반환하고 DATABASE_ERROR로 매핑해야 한다', async () => {
+  it('조회된 데이터가 페이지 사이즈를 초과할 경우 해당 사이즈만큼만 반환하고 has_more=true를 반환해야 한다', async () => {
     mockUserSession('user-id');
 
-    vi.mocked(selectMessagesByRoomId).mockResolvedValue({
-      data: null,
-      error: { code: 'PGRST_SOME_RAW_ERROR', message: '', details: 'connection timeout' },
+    const mockMessages = Array.from({ length: MESSAGE_PAGE_SIZE + 1 }, (_, i) => ({
+      id: `id-${i}`,
+      room_id: mockRoomId,
+      user_id: 'user-id',
+      content: `message ${i}`,
+      type: 'TEXT' as const,
+      created_at: new Date(new Date('2026-07-01T00:00:00.000Z').getTime() + i * 1000),
+      user: null,
+    }));
+    vi.mocked(selectMessagesByRoomId).mockResolvedValue({ data: mockMessages, error: null });
+
+    const response = await GET(new Request(`http://localhost/api/rooms/${mockRoomId}/messages`), {
+      params: Promise.resolve({ roomId: mockRoomId }),
     });
 
-    const response = await GET(
-      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/messages'),
-      {
-        params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }),
-      },
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.has_more).toBe(true);
+    expect(body.messages.length).toBe(MESSAGE_PAGE_SIZE);
+  });
+
+  it('조회된 데이터가 페이지 사이즈 이하일 경우 전체 데이터와 has_more=false를 반환해야 한다', async () => {
+    mockUserSession('user-id');
+
+    const testSize = Math.max(1, Math.floor(MESSAGE_PAGE_SIZE / 2));
+    const mockMessages = Array.from({ length: testSize }, (_, i) => ({
+      id: `id-${i}`,
+      room_id: mockRoomId,
+      user_id: 'user-id',
+      content: `message ${i}`,
+      type: 'TEXT' as const,
+      created_at: new Date(new Date('2026-07-01T00:00:00.000Z').getTime() + i * 1000),
+      user: null,
+    }));
+    vi.mocked(selectMessagesByRoomId).mockResolvedValue({ data: mockMessages, error: null });
+
+    const response = await GET(new Request(`http://localhost/api/rooms/${mockRoomId}/messages`), {
+      params: Promise.resolve({ roomId: mockRoomId }),
+    });
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.has_more).toBe(false);
+    expect(body.messages.length).toBe(testSize);
+  });
+
+  it('기타 데이터베이스 에러 발생 시 500을 반환하고 DATABASE_ERROR로 매핑해야 한다', async () => {
+    mockUserSession('user-id');
+    vi.mocked(selectMessagesByRoomId).mockResolvedValue(
+      createDbErrorResult({ code: 'PGRST_SOME_RAW_ERROR', details: 'connection timeout' }),
     );
+
+    const response = await GET(new Request(`http://localhost/api/rooms/${mockRoomId}/messages`), {
+      params: Promise.resolve({ roomId: mockRoomId }),
+    });
 
     expect(response.status).toBe(500);
     const body = await response.json();
@@ -191,12 +194,12 @@ describe('POST /api/rooms/[roomId]/messages', () => {
     mockUserSession(null);
 
     const response = await POST(
-      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/messages', {
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
         method: 'POST',
         body: JSON.stringify({ content: '안녕하세요' }),
         headers: { 'Content-Type': 'application/json' },
       }),
-      { params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }) },
+      { params: Promise.resolve({ roomId: mockRoomId }) },
     );
 
     expect(response.status).toBe(401);
@@ -212,12 +215,12 @@ describe('POST /api/rooms/[roomId]/messages 권한 검증', () => {
     vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: false, error: null });
 
     const response = await POST(
-      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/messages', {
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
         method: 'POST',
         body: JSON.stringify({ content: '안녕' }),
         headers: { 'Content-Type': 'application/json' },
       }),
-      { params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }) },
+      { params: Promise.resolve({ roomId: mockRoomId }) },
     );
 
     expect(response.status).toBe(403);
@@ -226,18 +229,17 @@ describe('POST /api/rooms/[roomId]/messages 권한 검증', () => {
   });
 
   it('방 참여 조회 DB 오류는 500을 반환한다', async () => {
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({
-      data: null,
-      error: { code: 'some-code', message: 'database unavailable', details: '' },
-    });
+    vi.mocked(selectRoomMemberExists).mockResolvedValue(
+      createDbErrorResult({ code: 'some-code', message: 'database unavailable' }),
+    );
 
     const response = await POST(
-      new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/messages', {
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
         method: 'POST',
         body: JSON.stringify({ content: '안녕' }),
         headers: { 'Content-Type': 'application/json' },
       }),
-      { params: Promise.resolve({ roomId: 'd3b07384-d113-4956-a5cc-9c6001d8985c' }) },
+      { params: Promise.resolve({ roomId: mockRoomId }) },
     );
 
     expect(response.status).toBe(500);
@@ -245,86 +247,101 @@ describe('POST /api/rooms/[roomId]/messages 권한 검증', () => {
 });
 
 describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패', () => {
-  const mockRoomId = 'd3b07384-d113-4956-a5cc-9c6001d8985c';
-  const mockUserId = 'e2c07384-d113-4956-a5cc-9c6001d8985d';
-  const mockMsgId1 = 'f1a07384-d113-4956-a5cc-9c6001d8985e';
-  const mockMsgId2 = 'f1b07384-d113-4956-a5cc-9c6001d8985f';
-  const supabaseUrl = 'https://project-ref.supabase.co';
-
   beforeEach(() => {
     vi.resetAllMocks();
-    process.env.NEXT_PUBLIC_SUPABASE_URL = supabaseUrl;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = mockSupabaseUrl;
     mockUserSession(mockUserId);
     vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
   });
 
-  it('텍스트 메시지를 저장하고 실제 메시지를 반환한다', async () => {
-    const mockMessage = {
-      id: mockMsgId1,
-      room_id: mockRoomId,
-      user_id: mockUserId,
-      content: '테스트 메시지',
-      type: 'TEXT' as const,
-      created_at: new Date('2026-07-22T00:00:00.000Z'),
-      user: { id: mockUserId, nickname: '길동', profile_img: null },
-    };
-    vi.mocked(insertMessage).mockResolvedValue({ data: mockMessage, error: null });
-
+  it('UUID 형식이 아닌 roomId는 DB 조회 없이 400을 반환해야 한다', async () => {
     const response = await POST(
-      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+      new Request('http://localhost/api/rooms/not-a-uuid/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'TEXT', content: '  테스트 메시지  ' }),
+        body: JSON.stringify({ id: mockMessageId, type: 'TEXT', content: '테스트' }),
       }),
-      { params: Promise.resolve({ roomId: mockRoomId }) },
+      { params: Promise.resolve({ roomId: 'not-a-uuid' }) },
     );
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(400);
     const body = await response.json();
-    expect(body.content).toBe('테스트 메시지');
-    expect(insertMessage).toHaveBeenCalledWith({
-      room_id: mockRoomId,
-      user_id: mockUserId,
-      content: '테스트 메시지',
-      type: 'TEXT',
-    });
+    expect(body.error).toEqual(ROOM_ID_INVALID_ERROR);
+    expect(vi.mocked(selectRoomMemberExists)).not.toHaveBeenCalled();
   });
 
-  it('이미지 메시지를 저장하고 실제 메시지를 반환한다', async () => {
-    const mockMessage = {
-      id: mockMsgId2,
-      room_id: mockRoomId,
-      user_id: mockUserId,
-      content: `${supabaseUrl}/storage/v1/object/public/messages/${mockRoomId}/image.png`,
-      type: 'IMAGE' as const,
-      created_at: new Date('2026-07-22T00:00:00.000Z'),
-      user: { id: mockUserId, nickname: '길동', profile_img: null },
-    };
-    vi.mocked(insertMessage).mockResolvedValue({ data: mockMessage, error: null });
-
+  it('유효하지 않은 JSON 본문을 받으면 400을 반환해야 한다', async () => {
     const response = await POST(
       new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'IMAGE',
-          content: `${supabaseUrl}/storage/v1/object/public/messages/${mockRoomId}/image.png`,
-        }),
+        body: 'invalid-json-content',
       }),
       { params: Promise.resolve({ roomId: mockRoomId }) },
     );
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(400);
     const body = await response.json();
-    expect(body.content).toBe(
-      `${supabaseUrl}/storage/v1/object/public/messages/${mockRoomId}/image.png`,
+    expect(body.error).toEqual(MESSAGE_CONTENT_INVALID_ERROR);
+  });
+
+  it('올바르지 않은 메시지 타입을 전달하면 400을 반환해야 한다', async () => {
+    const response = await POST(
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: mockMessageId, type: 'FILE', content: '파일내용' }),
+      }),
+      { params: Promise.resolve({ roomId: mockRoomId }) },
     );
-    expect(insertMessage).toHaveBeenCalledWith({
-      room_id: mockRoomId,
-      user_id: mockUserId,
-      content: `${supabaseUrl}/storage/v1/object/public/messages/${mockRoomId}/image.png`,
-      type: 'IMAGE',
-    });
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toEqual(MESSAGE_CONTENT_INVALID_ERROR);
+  });
+
+  it('메시지 내용(content)이 비어있으면 400을 반환해야 한다', async () => {
+    const response = await POST(
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: mockMessageId, type: 'TEXT', content: '   ' }),
+      }),
+      { params: Promise.resolve({ roomId: mockRoomId }) },
+    );
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toEqual(MESSAGE_CONTENT_INVALID_ERROR);
+  });
+
+  it('2,000자를 초과한 TEXT는 저장하지 않고 400을 반환해야 한다', async () => {
+    const response = await POST(
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: mockMessageId, type: 'TEXT', content: 'a'.repeat(2001) }),
+      }),
+      { params: Promise.resolve({ roomId: mockRoomId }) },
+    );
+
+    expect(response.status).toBe(400);
+    expect(vi.mocked(insertMessage)).not.toHaveBeenCalled();
+  });
+
+  it('message id가 없으면 DB 저장 없이 400을 반환한다', async () => {
+    const response = await POST(
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'TEXT', content: '테스트 메시지' }),
+      }),
+      { params: Promise.resolve({ roomId: mockRoomId }) },
+    );
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toEqual(MESSAGE_ID_INVALID_ERROR);
   });
 
   it('다른 origin의 IMAGE URL은 저장하지 않고 400을 반환해야 한다', async () => {
@@ -332,7 +349,11 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
       new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'IMAGE', content: 'https://example.com/image.png' }),
+        body: JSON.stringify({
+          id: mockMessageId,
+          type: 'IMAGE',
+          content: 'https://example.com/image.png',
+        }),
       }),
       { params: Promise.resolve({ roomId: mockRoomId }) },
     );
@@ -348,8 +369,9 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          id: mockMessageId,
           type: 'IMAGE',
-          content: `${supabaseUrl}/storage/v1/object/public/messages/${anotherRoomId}/image.png`,
+          content: `${mockSupabaseUrl}/storage/v1/object/public/messages/${anotherRoomId}/image.png`,
         }),
       }),
       { params: Promise.resolve({ roomId: mockRoomId }) },
@@ -359,57 +381,13 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
     expect(vi.mocked(insertMessage)).not.toHaveBeenCalled();
   });
 
-  it('2,000자를 초과한 TEXT는 저장하지 않고 400을 반환해야 한다', async () => {
+  it('파일명이 없는 IMAGE URL은 저장하지 않고 400을 반환해야 한다', async () => {
+    const imageUrl = `${mockSupabaseUrl}/storage/v1/object/public/messages/${mockRoomId}/`;
     const response = await POST(
       new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'TEXT', content: 'a'.repeat(2001) }),
-      }),
-      { params: Promise.resolve({ roomId: mockRoomId }) },
-    );
-
-    expect(response.status).toBe(400);
-    expect(vi.mocked(insertMessage)).not.toHaveBeenCalled();
-  });
-
-  it('UUID 형식이 아닌 roomId는 DB 조회 없이 400을 반환해야 한다', async () => {
-    const response = await POST(
-      new Request('http://localhost/api/rooms/not-a-uuid/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'TEXT', content: '테스트' }),
-      }),
-      { params: Promise.resolve({ roomId: 'not-a-uuid' }) },
-    );
-
-    expect(response.status).toBe(400);
-    const body = await response.json();
-    expect(body.error).toEqual(ROOM_ID_INVALID_ERROR);
-    expect(vi.mocked(selectRoomMemberExists)).not.toHaveBeenCalled();
-    expect(vi.mocked(insertMessage)).not.toHaveBeenCalled();
-  });
-
-  it('object key가 없는 IMAGE URL은 저장하지 않고 400을 반환해야 한다', async () => {
-    const imageUrl = `${supabaseUrl}/storage/v1/object/public/messages/${mockRoomId}/`;
-    vi.mocked(insertMessage).mockResolvedValue({
-      data: {
-        id: mockMsgId2,
-        room_id: mockRoomId,
-        user_id: mockUserId,
-        content: imageUrl,
-        type: 'IMAGE',
-        created_at: new Date('2026-07-22T00:00:00.000Z'),
-        user: { id: mockUserId, nickname: '길동', profile_img: null },
-      },
-      error: null,
-    });
-
-    const response = await POST(
-      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'IMAGE', content: imageUrl }),
+        body: JSON.stringify({ id: mockMessageId, type: 'IMAGE', content: imageUrl }),
       }),
       { params: Promise.resolve({ roomId: mockRoomId }) },
     );
@@ -419,25 +397,12 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
   });
 
   it('encoded slash가 포함된 IMAGE URL은 저장하지 않고 400을 반환해야 한다', async () => {
-    const imageUrl = `${supabaseUrl}/storage/v1/object/public/messages/${mockRoomId}/..%2Fanother-room%2Fimage.png`;
-    vi.mocked(insertMessage).mockResolvedValue({
-      data: {
-        id: mockMsgId2,
-        room_id: mockRoomId,
-        user_id: mockUserId,
-        content: imageUrl,
-        type: 'IMAGE',
-        created_at: new Date('2026-07-22T00:00:00.000Z'),
-        user: { id: mockUserId, nickname: '길동', profile_img: null },
-      },
-      error: null,
-    });
-
+    const imageUrl = `${mockSupabaseUrl}/storage/v1/object/public/messages/${mockRoomId}/..%2Fanother-room%2Fimage.png`;
     const response = await POST(
       new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'IMAGE', content: imageUrl }),
+        body: JSON.stringify({ id: mockMessageId, type: 'IMAGE', content: imageUrl }),
       }),
       { params: Promise.resolve({ roomId: mockRoomId }) },
     );
@@ -446,69 +411,140 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
     expect(vi.mocked(insertMessage)).not.toHaveBeenCalled();
   });
 
-  it('DB 저장 에러 발생 시 500을 반환한다', async () => {
+  it('텍스트 메시지 전송 성공 시 201을 반환한다', async () => {
+    vi.mocked(insertMessage).mockResolvedValue({ data: createMockMessage(), error: null });
+
+    const response = await POST(
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: mockMessageId, type: 'TEXT', content: '테스트 메시지' }),
+      }),
+      { params: Promise.resolve({ roomId: mockRoomId }) },
+    );
+
+    expect(response.status).toBe(201);
+  });
+
+  it('content의 앞뒤 공백은 trim되어 저장된다', async () => {
+    vi.mocked(insertMessage).mockResolvedValue({ data: createMockMessage(), error: null });
+
+    await POST(
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: mockMessageId, type: 'TEXT', content: '  테스트 메시지  ' }),
+      }),
+      { params: Promise.resolve({ roomId: mockRoomId }) },
+    );
+
+    expect(insertMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ content: '테스트 메시지' }),
+    );
+  });
+
+  it('IMAGE 타입 메시지 전송 성공 시 201을 반환한다', async () => {
+    const imageContent = `${mockSupabaseUrl}/storage/v1/object/public/messages/${mockRoomId}/image.png`;
     vi.mocked(insertMessage).mockResolvedValue({
-      data: null,
-      error: { code: 'DATABASE_ERROR', message: 'DB 에러', details: '' },
+      data: createMockMessage({ content: imageContent, type: 'IMAGE' }),
+      error: null,
     });
 
     const response = await POST(
       new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'TEXT', content: '테스트' }),
+        body: JSON.stringify({ id: mockMessageId, type: 'IMAGE', content: imageContent }),
+      }),
+      { params: Promise.resolve({ roomId: mockRoomId }) },
+    );
+
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.type).toBe('IMAGE');
+  });
+
+  it('동일한 message id와 payload를 재전송하면 기존 메시지를 200으로 반환한다', async () => {
+    const existingMessage = createMockMessage();
+    vi.mocked(insertMessage).mockResolvedValue(
+      createDbErrorResult({ code: ERROR_CODES.MESSAGE.ID_CONFLICT, message: 'duplicate key' }),
+    );
+    mockSelectMessageById.mockResolvedValue({ data: existingMessage, error: null });
+
+    const response = await POST(
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: existingMessage.id,
+          type: existingMessage.type,
+          content: existingMessage.content,
+        }),
+      }),
+      { params: Promise.resolve({ roomId: mockRoomId }) },
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.id).toBe(existingMessage.id);
+  });
+
+  it('다른 payload로 이미 사용한 message id를 재사용하면 409를 반환한다', async () => {
+    vi.mocked(insertMessage).mockResolvedValue(
+      createDbErrorResult({ code: ERROR_CODES.MESSAGE.ID_CONFLICT, message: 'duplicate key' }),
+    );
+    mockSelectMessageById.mockResolvedValue({
+      data: createMockMessage({ content: '기존 메시지' }),
+      error: null,
+    });
+
+    const response = await POST(
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: mockMessageId, type: 'TEXT', content: '새 메시지' }),
+      }),
+      { params: Promise.resolve({ roomId: mockRoomId }) },
+    );
+
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body.error).toEqual(MESSAGE_ID_CONFLICT_ERROR);
+  });
+
+  it('충돌은 발생했으나 현재 사용자/방 기준으로 기존 메시지를 찾을 수 없으면 409를 반환한다', async () => {
+    vi.mocked(insertMessage).mockResolvedValue(
+      createDbErrorResult({ code: ERROR_CODES.MESSAGE.ID_CONFLICT, message: 'duplicate key' }),
+    );
+    mockSelectMessageById.mockResolvedValue({ data: null, error: null });
+
+    const response = await POST(
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: mockMessageId, type: 'TEXT', content: '새 메시지' }),
+      }),
+      { params: Promise.resolve({ roomId: mockRoomId }) },
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: MESSAGE_ID_CONFLICT_ERROR });
+  });
+
+  it('DB 저장 에러 발생 시 500을 반환한다', async () => {
+    vi.mocked(insertMessage).mockResolvedValue(
+      createDbErrorResult({ code: 'DATABASE_ERROR', message: 'DB 에러' }),
+    );
+
+    const response = await POST(
+      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: mockMessageId, type: 'TEXT', content: '테스트' }),
       }),
       { params: Promise.resolve({ roomId: mockRoomId }) },
     );
 
     expect(response.status).toBe(500);
-  });
-
-  it('유효하지 않은 JSON 본문을 받으면 400을 반환해야 한다', async () => {
-    const response = await POST(
-      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: 'invalid-json-content',
-      }),
-      { params: Promise.resolve({ roomId: mockRoomId }) },
-    );
-
-    expect(response.status).toBe(400);
-    const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
-    expect(body.error.message).toBe('유효하지 않은 요청 형식입니다.');
-  });
-
-  it('올바르지 않은 메시지 타입을 전달하면 400을 반환해야 한다', async () => {
-    const response = await POST(
-      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'FILE', content: '파일내용' }),
-      }),
-      { params: Promise.resolve({ roomId: mockRoomId }) },
-    );
-
-    expect(response.status).toBe(400);
-    const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
-    expect(body.error.message).toBe('올바른 메시지 타입이 아닙니다.');
-  });
-
-  it('메시지 내용(content)이 비어있으면 400을 반환하고 "메시지 내용이 없습니다."를 반환해야 한다', async () => {
-    const response = await POST(
-      new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'TEXT', content: '   ' }),
-      }),
-      { params: Promise.resolve({ roomId: mockRoomId }) },
-    );
-
-    expect(response.status).toBe(400);
-    const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
-    expect(body.error.message).toBe('메시지 내용이 없습니다.');
   });
 });

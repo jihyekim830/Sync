@@ -133,5 +133,5 @@ export async function POST(
     data: { publicUrl },
   } = supabase.storage.from('messages').getPublicUrl(uploadPath);
 
-  return NextResponse.json({ imageUrl: publicUrl, storagePath: uploadPath }, { status: 201 });
+  return NextResponse.json({ image_url: publicUrl, storage_path: uploadPath }, { status: 201 });
 }
