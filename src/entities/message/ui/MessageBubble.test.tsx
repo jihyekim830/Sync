@@ -71,4 +71,17 @@ describe('MessageBubble', () => {
       expect(img).toHaveAttribute('src', mockImageMessage.content);
     });
   });
+
+  describe('메시지 전송 상태에 따른 UI 렌더링', () => {
+    it('전송 실패(status=FAILED)인 경우 재전송 및 취소 액션 버튼을 렌더링해야 한다', () => {
+      const failedMessage = {
+        ...mockTextMessage,
+        status: 'FAILED' as const,
+      };
+      render(<MessageBubble message={failedMessage} isMyMessage={true} />);
+
+      expect(screen.getByRole('button', { name: '메시지 재전송' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '메시지 전송 취소' })).toBeInTheDocument();
+    });
+  });
 });

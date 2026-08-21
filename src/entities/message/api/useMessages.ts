@@ -1,15 +1,10 @@
-import {
-  type InfiniteData,
-  useSuspenseInfiniteQuery,
-  type UseSuspenseInfiniteQueryOptions,
-} from '@tanstack/react-query';
+import { useSuspenseInfiniteQuery, type UseSuspenseInfiniteQueryOptions } from '@tanstack/react-query';
 
 import { messageKeys } from '@/entities/message/api/query-keys';
 import { getMessages } from '@/entities/message/api/service.client';
 import { type MessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
+import { type MessagesInfiniteData, type MessagesPageParam } from '@/entities/message/model/types';
 import { AppError } from '@/shared/model/error';
-
-type PageParam = string | undefined;
 
 interface UseMessagesParams {
   roomId: string;
@@ -18,9 +13,9 @@ interface UseMessagesParams {
     UseSuspenseInfiniteQueryOptions<
       MessagesSelectByRoomIdResult,
       AppError,
-      InfiniteData<MessagesSelectByRoomIdResult, PageParam>,
+      MessagesInfiniteData,
       ReturnType<typeof messageKeys.list>,
-      PageParam
+      MessagesPageParam
     >,
     'queryKey' | 'queryFn' | 'initialPageParam' | 'getNextPageParam' | 'initialData'
   >;

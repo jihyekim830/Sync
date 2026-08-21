@@ -1,12 +1,14 @@
+import { CircleAlert, RotateCw, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 
 import { formatSentTime } from '@/entities/message/lib/format';
-import { type MessageWithUser } from '@/entities/message/model/schema';
+import { type MessageWithUserAndStatus } from '@/entities/message/model/types';
 import { cn } from '@/shared/lib/utils';
 import { Avatar } from '@/shared/ui/Avatar';
+import { Button } from '@/shared/ui/Button';
 
 interface MessageBubbleProps {
-  message: MessageWithUser;
+  message: MessageWithUserAndStatus;
   isMyMessage: boolean;
 }
 
@@ -19,12 +21,15 @@ export default function MessageBubble({ message, isMyMessage }: MessageBubblePro
 
   const isImageMessage = message.type === 'IMAGE';
   const isTextMessage = message.type === 'TEXT';
+  const isSending = message.status === 'SENDING';
+  const isFailed = message.status === 'FAILED';
 
   return (
     <li
       data-testid="chat-message"
       data-message-id={message.id}
       data-is-my-message={isMyMessage}
+      data-status={message.status}
       className={cn('flex w-full', {
         'justify-end': isMyMessage,
         'justify-start': !isMyMessage,
@@ -46,33 +51,71 @@ export default function MessageBubble({ message, isMyMessage }: MessageBubblePro
             <span className="px-1 text-xs font-medium text-muted-foreground">{nickname}</span>
           )}
           <div
-            className={cn('text-sm leading-6', {
-              'rounded-lg px-3 py-2 shadow-sm': isTextMessage,
-              'p-0 bg-transparent shadow-none': isImageMessage,
-              'rounded-br-sm bg-primary text-primary-foreground': isMyMessage && isTextMessage,
-              'rounded-bl-sm bg-muted text-foreground': !isMyMessage && isTextMessage,
+            className={cn('flex items-end gap-1.5', {
+              'flex-row-reverse': !isMyMessage,
             })}
           >
-            {isImageMessage ? (
-              <Image
-                src={message.content}
-                alt={`${nickname}님이 전송한 이미지`}
-                width={800}
-                height={600}
-                unoptimized
-                className="h-auto w-auto max-h-80 max-w-full rounded-lg object-contain"
-              />
+            {isFailed && isMyMessage && (
+              <div className="flex items-center gap-1 pb-0.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="메시지 재전송"
+                  className="size-6 p-0 text-muted-foreground hover:text-foreground"
+                >
+                  <RotateCw className="size-3.5" aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="메시지 전송 취소"
+                  className="size-6 p-0 text-muted-foreground hover:text-destructive"
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            )}
+            <div
+              className={cn('text-sm leading-6 transition-opacity', {
+                'rounded-lg px-3 py-2 shadow-sm': isTextMessage,
+                'p-0 bg-transparent shadow-none': isImageMessage,
+                'rounded-br-sm bg-primary text-primary-foreground': isMyMessage && isTextMessage,
+                'rounded-bl-sm bg-muted text-foreground': !isMyMessage && isTextMessage,
+                'opacity-50': isSending,
+              })}
+            >
+              {isImageMessage ? (
+                <Image
+                  src={message.content}
+                  alt={`${nickname}님이 전송한 이미지`}
+                  width={800}
+                  height={600}
+                  unoptimized
+                  className="h-auto w-auto max-h-80 max-w-full rounded-lg object-contain"
+                />
+              ) : (
+                <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-1 px-1">
+            {isFailed ? (
+              <div className="flex items-center gap-1 text-[11px] font-medium text-destructive">
+                <CircleAlert className="size-3 shrink-0" aria-hidden="true" />
+                <span>전송 실패</span>
+              </div>
             ) : (
-              <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>
+              <time
+                dateTime={createdAt}
+                className="text-[11px] leading-none text-muted-foreground"
+                suppressHydrationWarning
+              >
+                {formatSentTime(createdAt)}
+              </time>
             )}
           </div>
-          <time
-            dateTime={createdAt}
-            className="px-1 text-[11px] leading-none text-muted-foreground"
-            suppressHydrationWarning
-          >
-            {formatSentTime(createdAt)}
-          </time>
         </div>
       </div>
     </li>

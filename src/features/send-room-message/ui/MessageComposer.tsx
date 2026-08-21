@@ -24,12 +24,8 @@ export default function MessageComposer({ roomId }: MessageComposerProps) {
 
     if (isPending || text.length === 0) return;
 
-    sendMessage(
-      { type: 'TEXT', content: text },
-      {
-        onSuccess: () => setContent(''),
-      },
-    );
+    setContent('');
+    sendMessage({ type: 'TEXT', content: text });
   };
 
   return (
