@@ -12,6 +12,14 @@ vi.mock('@/entities/message/api/useMessageSubscription', () => ({
   useMessageSubscription: vi.fn(),
 }));
 
+vi.mock('@/entities/message/ui/MessageBubble', () => ({
+  default: ({ message }: { message: { id: string; content: string } }) => (
+    <li data-testid="chat-message" data-message-id={message.id}>
+      {message.content}
+    </li>
+  ),
+}));
+
 beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
 });

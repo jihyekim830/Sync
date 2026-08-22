@@ -3,6 +3,7 @@ import Image from 'next/image';
 
 import { formatSentTime } from '@/entities/message/lib/format';
 import { type MessageWithUserAndStatus } from '@/entities/message/model/types';
+import useRemoveFailedMessage from '@/entities/message/model/useRemoveFailedMessage';
 import { cn } from '@/shared/lib/utils';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
@@ -15,6 +16,13 @@ interface MessageBubbleProps {
 const DELETED_USER_NICKNAME = '탈퇴한 사용자';
 
 export default function MessageBubble({ message, isMyMessage }: MessageBubbleProps) {
+  const removeFailedMessage = useRemoveFailedMessage({
+    roomId: message.roomId,
+    messageId: message.id,
+    type: message.type,
+    content: message.content,
+  });
+
   const nickname = message.user?.nickname ?? DELETED_USER_NICKNAME;
   const profileImg = message.user?.profileImg;
   const createdAt = message.createdAt.toISOString();
@@ -72,6 +80,7 @@ export default function MessageBubble({ message, isMyMessage }: MessageBubblePro
                   size="sm"
                   aria-label="메시지 전송 취소"
                   className="size-6 p-0 text-muted-foreground hover:text-destructive"
+                  onClick={removeFailedMessage}
                 >
                   <Trash2 className="size-3.5" aria-hidden="true" />
                 </Button>

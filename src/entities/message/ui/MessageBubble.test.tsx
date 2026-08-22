@@ -24,6 +24,11 @@ const mockTextMessage = {
   },
 };
 
+const mockRemoveFailedMessage = vi.fn();
+vi.mock('@/entities/message/model/useRemoveFailedMessage', () => ({
+  default: () => mockRemoveFailedMessage,
+}));
+
 describe('MessageBubble', () => {
   describe('발신자별 닉네임 노출 여부', () => {
     it('자신의 메시지(isMyMessage=true)인 경우 닉네임을 노출하지 않아야 한다', () => {
@@ -82,6 +87,18 @@ describe('MessageBubble', () => {
 
       expect(screen.getByRole('button', { name: '메시지 재전송' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: '메시지 전송 취소' })).toBeInTheDocument();
+    });
+
+    it('취소 버튼을 클릭하면 removeFailedMessage를 호출해야 한다', () => {
+      const failedMessage = {
+        ...mockTextMessage,
+        status: 'FAILED' as const,
+      };
+
+      render(<MessageBubble message={failedMessage} isMyMessage={true} />);
+
+      screen.getByRole('button', { name: '메시지 전송 취소' }).click();
+      expect(mockRemoveFailedMessage).toHaveBeenCalledTimes(1);
     });
   });
 });
