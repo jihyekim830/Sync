@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { type ChangeEvent, useEffect, useState } from 'react';
 
 import useSendMessage from '@/entities/message/api/useSendMessage';
@@ -86,12 +85,13 @@ export function ImageUploadModal({ roomId, open, onOpenChange }: ImageUploadModa
       <div className="flex flex-col items-center justify-center gap-4 py-2">
         {previewUrl ? (
           <div className="flex w-full flex-col items-center gap-3">
-            <div className="relative overflow-hidden rounded-md border bg-muted h-80 w-full">
-              <Image
+            <div className="relative flex h-80 w-full items-center justify-center overflow-hidden rounded-md border bg-muted">
+              {/* Next.js 자체 이미지 최적화가 불필요하여 네이티브 img 태그를 사용합니다. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src={previewUrl}
                 alt="선택한 이미지 미리보기"
-                fill
-                className="object-contain"
+                className="size-full object-contain"
               />
             </div>
             <Button

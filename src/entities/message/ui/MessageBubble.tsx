@@ -1,5 +1,4 @@
 import { CircleAlert, RotateCw, Trash2 } from 'lucide-react';
-import Image from 'next/image';
 
 import { formatSentTime } from '@/entities/message/lib/format';
 import { type MessageWithUserAndStatus } from '@/entities/message/model/types';
@@ -96,12 +95,12 @@ export default function MessageBubble({ message, isMyMessage }: MessageBubblePro
               })}
             >
               {isImageMessage ? (
-                <Image
+                // Next.js 자체 이미지 최적화가 불필요하여 네이티브 img 태그를 사용합니다.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
                   src={message.content}
                   alt={`${nickname}님이 전송한 이미지`}
-                  width={800}
-                  height={600}
-                  unoptimized
+                  loading="lazy"
                   className="h-auto w-auto max-h-80 max-w-full rounded-lg object-contain"
                 />
               ) : (

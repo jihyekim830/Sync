@@ -3,13 +3,6 @@ import { render, screen } from '@testing-library/react';
 
 import MessageBubble from '@/entities/message/ui/MessageBubble';
 
-vi.mock('next/image', () => ({
-  default: ({ src, alt, className }: { src: string; alt: string; className?: string }) => {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={alt} className={className} />;
-  },
-}));
-
 const mockTextMessage = {
   id: 'msg-1',
   roomId: 'room-1',
