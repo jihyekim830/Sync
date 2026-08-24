@@ -6,21 +6,19 @@ import { type MessagesInfiniteData } from '@/entities/message/model/types';
 
 interface UseRemoveFailedMessageParams {
   roomId: string;
+}
+
+interface RemoveFailedMessageParams {
   messageId: string;
   type: MessageType;
   content: string;
 }
 
-export default function useRemoveFailedMessage({
-  roomId,
-  messageId,
-  type,
-  content,
-}: UseRemoveFailedMessageParams) {
+export default function useRemoveFailedMessage({ roomId }: UseRemoveFailedMessageParams) {
   const queryClient = useQueryClient();
 
-  return () => {
-    if (type === 'IMAGE') {
+  return ({ messageId, type, content }: RemoveFailedMessageParams) => {
+    if (type === 'IMAGE' && content.startsWith('blob:')) {
       URL.revokeObjectURL(content);
     }
 

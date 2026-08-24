@@ -25,7 +25,7 @@ export default function MessageComposer({ roomId }: MessageComposerProps) {
     if (isPending || text.length === 0) return;
 
     setContent('');
-    sendMessage({ type: 'TEXT', content: text });
+    sendMessage({ id: crypto.randomUUID(), type: 'TEXT', content: text });
   };
 
   return (

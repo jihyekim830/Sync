@@ -10,12 +10,14 @@ vi.mock('@/entities/message/api/service.client', () => ({
 }));
 
 const ROOM_ID = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+const MOCK_MESSAGE_ID = '11111111-1111-4111-8111-111111111111';
 
 describe('MessageComposer', () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(crypto, 'randomUUID').mockReturnValue(MOCK_MESSAGE_ID);
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -56,6 +58,7 @@ describe('MessageComposer', () => {
     await waitFor(() => {
       expect(sendMessage).toHaveBeenCalledWith(
         expect.objectContaining({
+          id: MOCK_MESSAGE_ID,
           roomId: ROOM_ID,
           type: 'TEXT',
           content: '안녕하세요',

@@ -67,18 +67,15 @@ describe('useRemoveFailedMessage', () => {
       createMockCache([successMessage, failedMessage]),
     );
 
-    const { result } = renderHook(
-      () =>
-        useRemoveFailedMessage({
-          roomId,
-          messageId: failedMessage.id,
-          type: failedMessage.type,
-          content: failedMessage.content,
-        }),
-      { wrapper: createWrapper() },
-    );
+    const { result } = renderHook(() => useRemoveFailedMessage({ roomId }), {
+      wrapper: createWrapper(),
+    });
 
-    result.current();
+    result.current({
+      messageId: failedMessage.id,
+      type: failedMessage.type,
+      content: failedMessage.content,
+    });
 
     const cachedData = queryClient.getQueryData<MessagesInfiniteData>(messageKeys.list(roomId));
     const messageIds = cachedData?.pages[0].messages.map((message) => message.id);
@@ -86,7 +83,7 @@ describe('useRemoveFailedMessage', () => {
     expect(messageIds).toContain(successMessage.id);
   });
 
-  it('IMAGE 타입 메시지인 경우 URL.revokeObjectURL을 호출해야 한다', () => {
+  it('IMAGE 타입 메시지이면서 blob URL인 경우 URL.revokeObjectURL을 호출해야 한다', () => {
     const revokeObjectURLSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     const blobUrl = 'blob:http://localhost:3000/test-blob-id';
     const failedImageMessage = createMockMessage({
@@ -98,18 +95,15 @@ describe('useRemoveFailedMessage', () => {
 
     queryClient.setQueryData(messageKeys.list(roomId), createMockCache([failedImageMessage]));
 
-    const { result } = renderHook(
-      () =>
-        useRemoveFailedMessage({
-          roomId,
-          messageId: failedImageMessage.id,
-          type: failedImageMessage.type,
-          content: failedImageMessage.content,
-        }),
-      { wrapper: createWrapper() },
-    );
+    const { result } = renderHook(() => useRemoveFailedMessage({ roomId }), {
+      wrapper: createWrapper(),
+    });
 
-    result.current();
+    result.current({
+      messageId: failedImageMessage.id,
+      type: failedImageMessage.type,
+      content: failedImageMessage.content,
+    });
 
     expect(revokeObjectURLSpy).toHaveBeenCalledWith(blobUrl);
     revokeObjectURLSpy.mockRestore();

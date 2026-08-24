@@ -19,7 +19,7 @@ export function ImageUploadModal({ roomId, open, onOpenChange }: ImageUploadModa
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const { mutate: sendMessage, isPending } = useSendMessage({ roomId });
+  const { mutate: sendMessage } = useSendMessage({ roomId });
 
   useEffect(() => {
     return () => {
@@ -28,11 +28,6 @@ export function ImageUploadModal({ roomId, open, onOpenChange }: ImageUploadModa
       }
     };
   }, [previewUrl]);
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (isPending) return;
-    onOpenChange(nextOpen);
-  };
 
   const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -54,30 +49,22 @@ export function ImageUploadModal({ roomId, open, onOpenChange }: ImageUploadModa
   };
 
   const handleSend = () => {
-    if (!selectedFile || isPending) return;
-    setErrorMessage(null);
+    if (!selectedFile) return;
 
-    sendMessage(
-      { type: 'IMAGE', file: selectedFile },
-      {
-        onSuccess: () => handleOpenChange(false),
-        onError: (error) => {
-          setErrorMessage(error?.message || '이미지 전송에 실패했습니다.');
-        },
-      },
-    );
+    sendMessage({ id: crypto.randomUUID(), type: 'IMAGE', file: selectedFile });
+    onOpenChange(false);
   };
 
   return (
     <Modal
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={onOpenChange}
       title="이미지 전송"
       showCloseButton={true}
       footer={
         <div className="flex w-full justify-end">
-          <Button type="button" disabled={isPending || !selectedFile} onClick={handleSend}>
-            {isPending ? '전송 중' : '전송'}
+          <Button type="button" disabled={!selectedFile} onClick={handleSend}>
+            전송
           </Button>
         </div>
       }
@@ -99,7 +86,6 @@ export function ImageUploadModal({ roomId, open, onOpenChange }: ImageUploadModa
               type="button"
               variant="ghost"
               size="sm"
-              disabled={isPending}
               className="text-xs text-muted-foreground hover:underline"
             >
               <label className="cursor-pointer">
@@ -108,7 +94,6 @@ export function ImageUploadModal({ roomId, open, onOpenChange }: ImageUploadModa
                   type="file"
                   accept="image/*"
                   className="sr-only"
-                  disabled={isPending}
                   onChange={handleImageChange}
                 />
               </label>
@@ -117,7 +102,6 @@ export function ImageUploadModal({ roomId, open, onOpenChange }: ImageUploadModa
         ) : (
           <FileUploader
             accept="image/*"
-            disabled={isPending}
             description="클릭하거나 여기로 이미지를 드래그하세요."
             onChange={handleImageChange}
           />

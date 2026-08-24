@@ -16,7 +16,9 @@ interface SendMessageContext {
   previewUrl?: string;
 }
 
-type SendMessageVariables = { type: 'TEXT'; content: string } | { type: 'IMAGE'; file: File };
+type SendMessageVariables =
+  | { id: string; type: 'TEXT'; content: string }
+  | { id: string; type: 'IMAGE'; file: File };
 
 type SendMessageMutationOptions = Omit<
   UseMutationOptions<MessageWithUser, AppError, SendMessageVariables, SendMessageContext>,
@@ -32,20 +34,44 @@ export default function useSendMessage({ roomId, options }: UseSendMessageParams
   const queryClient = useQueryClient();
 
   return useMutation<MessageWithUser, AppError, SendMessageVariables, SendMessageContext>({
-    mutationFn: (params) => sendMessageByType(roomId, params),
-    onMutate: async (params) => {
+    mutationFn: async (variables) => {
+      if (variables.type === 'TEXT') {
+        return sendMessage({ id: variables.id, roomId, type: 'TEXT', content: variables.content });
+      }
+
+      const { imageUrl } = await uploadMessageImage(roomId, variables.file);
+
+      queryClient.setQueryData<MessagesInfiniteData>(messageKeys.list(roomId), (oldData) => {
+        if (!oldData) return oldData;
+
+        return {
+          ...oldData,
+          pages: oldData.pages.map((page) => ({
+            ...page,
+            messages: page.messages.map((message) =>
+              message.id === variables.id ? { ...message, content: imageUrl } : message,
+            ),
+          })),
+        };
+      });
+
+      return sendMessage({ id: variables.id, roomId, type: 'IMAGE', content: imageUrl });
+    },
+    onMutate: async (variables) => {
       await queryClient.cancelQueries({ queryKey: messageKeys.list(roomId) });
 
-      const id = crypto.randomUUID();
+      const id = variables.id;
       const previousData = queryClient.getQueryData<MessagesInfiniteData>(messageKeys.list(roomId));
-      const previewUrl = params.type === 'IMAGE' ? URL.createObjectURL(params.file) : undefined;
+      const previewUrl =
+        variables.type === 'IMAGE' ? URL.createObjectURL(variables.file) : undefined;
+
       const optimisticMessage: MessageWithUserAndStatus = {
         id,
         roomId,
         // TODO: auth 기능 구현 이후 현재 세션의 유저 id로 변경
         userId: null,
-        type: params.type,
-        content: params.type === 'TEXT' ? params.content : (previewUrl ?? ''),
+        type: variables.type,
+        content: variables.type === 'TEXT' ? variables.content : (previewUrl ?? ''),
         createdAt: new Date(),
         // TODO: auth 기능 구현 이후 현재 세션의 유저 정보로 변경
         user: null,
@@ -118,20 +144,4 @@ export default function useSendMessage({ roomId, options }: UseSendMessageParams
     },
     ...options,
   });
-}
-
-function sendMessageByType(roomId: string, params: SendMessageVariables) {
-  const id = crypto.randomUUID();
-
-  if (params.type === 'TEXT') return sendTextMessage(roomId, id, params.content);
-  return sendImageMessage(roomId, id, params.file);
-}
-
-function sendTextMessage(roomId: string, id: string, content: string) {
-  return sendMessage({ id, roomId, type: 'TEXT', content });
-}
-
-async function sendImageMessage(roomId: string, id: string, file: File) {
-  const { imageUrl } = await uploadMessageImage(roomId, file);
-  return sendMessage({ id, roomId, type: 'IMAGE', content: imageUrl });
 }

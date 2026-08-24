@@ -1,5 +1,6 @@
-import { CircleAlert, RotateCw, Trash2 } from 'lucide-react';
+import { CircleAlert, RotateCw, X } from 'lucide-react';
 
+import useResendFailedMessage from '@/entities/message/api/useResendFailedMessage';
 import { formatSentTime } from '@/entities/message/lib/format';
 import { type MessageWithUserAndStatus } from '@/entities/message/model/types';
 import useRemoveFailedMessage from '@/entities/message/model/useRemoveFailedMessage';
@@ -17,9 +18,9 @@ const DELETED_USER_NICKNAME = '탈퇴한 사용자';
 export default function MessageBubble({ message, isMyMessage }: MessageBubbleProps) {
   const removeFailedMessage = useRemoveFailedMessage({
     roomId: message.roomId,
-    messageId: message.id,
-    type: message.type,
-    content: message.content,
+  });
+  const { mutate: resendFailedMessage } = useResendFailedMessage({
+    roomId: message.roomId,
   });
 
   const nickname = message.user?.nickname ?? DELETED_USER_NICKNAME;
@@ -37,7 +38,7 @@ export default function MessageBubble({ message, isMyMessage }: MessageBubblePro
       data-message-id={message.id}
       data-is-my-message={isMyMessage}
       data-status={message.status}
-      className={cn('flex w-full', {
+      className={cn('group flex w-full', {
         'justify-end': isMyMessage,
         'justify-start': !isMyMessage,
       })}
@@ -58,61 +59,77 @@ export default function MessageBubble({ message, isMyMessage }: MessageBubblePro
             <span className="px-1 text-xs font-medium text-muted-foreground">{nickname}</span>
           )}
           <div
-            className={cn('flex items-end gap-1.5', {
-              'flex-row-reverse': !isMyMessage,
+            className={cn('text-sm leading-6 transition-opacity', {
+              'rounded-lg px-3 py-2 shadow-sm': isTextMessage,
+              'p-0 bg-transparent shadow-none': isImageMessage,
+              'rounded-br-sm bg-primary text-primary-foreground': isMyMessage && isTextMessage,
+              'rounded-bl-sm bg-muted text-foreground': !isMyMessage && isTextMessage,
+              'opacity-50': isSending,
             })}
           >
-            {isFailed && isMyMessage && (
-              <div className="flex items-center gap-1 pb-0.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-label="메시지 재전송"
-                  className="size-6 p-0 text-muted-foreground hover:text-foreground"
-                >
-                  <RotateCw className="size-3.5" aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-label="메시지 전송 취소"
-                  className="size-6 p-0 text-muted-foreground hover:text-destructive"
-                  onClick={removeFailedMessage}
-                >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                </Button>
-              </div>
+            {isImageMessage ? (
+              // Next.js 자체 이미지 최적화가 불필요하여 네이티브 img 태그를 사용합니다.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={message.content}
+                alt={`${nickname}님이 전송한 이미지`}
+                loading="lazy"
+                className="h-auto w-auto max-h-80 max-w-full rounded-lg object-contain"
+              />
+            ) : (
+              <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>
             )}
-            <div
-              className={cn('text-sm leading-6 transition-opacity', {
-                'rounded-lg px-3 py-2 shadow-sm': isTextMessage,
-                'p-0 bg-transparent shadow-none': isImageMessage,
-                'rounded-br-sm bg-primary text-primary-foreground': isMyMessage && isTextMessage,
-                'rounded-bl-sm bg-muted text-foreground': !isMyMessage && isTextMessage,
-                'opacity-50': isSending,
-              })}
-            >
-              {isImageMessage ? (
-                // Next.js 자체 이미지 최적화가 불필요하여 네이티브 img 태그를 사용합니다.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={message.content}
-                  alt={`${nickname}님이 전송한 이미지`}
-                  loading="lazy"
-                  className="h-auto w-auto max-h-80 max-w-full rounded-lg object-contain"
-                />
-              ) : (
-                <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>
-              )}
-            </div>
           </div>
-          <div className="flex items-center gap-1 px-1">
+          <div className="flex h-5 items-center gap-1 px-1">
             {isFailed ? (
-              <div className="flex items-center gap-1 text-[11px] font-medium text-destructive">
-                <CircleAlert className="size-3 shrink-0" aria-hidden="true" />
-                <span>전송 실패</span>
+              <div className="flex items-center gap-1">
+                <div
+                  className={cn(
+                    'flex items-center gap-1 text-[11px] font-medium text-destructive',
+                    isMyMessage && 'group-hover:hidden',
+                  )}
+                >
+                  <CircleAlert className="size-3 shrink-0" aria-hidden="true" />
+                  <span>전송 실패</span>
+                </div>
+                {isMyMessage && (
+                  <div className="hidden items-center gap-1 group-hover:flex">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label="메시지 재전송"
+                      className="h-5 gap-1 px-1.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                      onClick={() =>
+                        resendFailedMessage({
+                          messageId: message.id,
+                          type: message.type,
+                          content: message.content,
+                        })
+                      }
+                    >
+                      <RotateCw className="size-3" aria-hidden="true" />
+                      <span>재전송</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label="메시지 전송 취소"
+                      className="h-5 gap-1 px-1.5 text-[11px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() =>
+                        removeFailedMessage({
+                          messageId: message.id,
+                          type: message.type,
+                          content: message.content,
+                        })
+                      }
+                    >
+                      <X className="size-3" aria-hidden="true" />
+                      <span>취소</span>
+                    </Button>
+                  </div>
+                )}
               </div>
             ) : (
               <time

@@ -14,6 +14,7 @@ vi.mock('@/entities/message/api/useSendMessage', () => ({
 }));
 
 const ROOM_ID = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+const MOCK_MESSAGE_ID = '11111111-1111-4111-8111-111111111111';
 
 describe('ImageUploadModal', () => {
   const onOpenChange = vi.fn();
@@ -21,6 +22,7 @@ describe('ImageUploadModal', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(crypto, 'randomUUID').mockReturnValue(MOCK_MESSAGE_ID);
     vi.mocked(compressImage).mockImplementation(async (file) => file);
     vi.mocked(useSendMessage).mockReturnValue({
       mutate: mockMutate,
@@ -50,11 +52,7 @@ describe('ImageUploadModal', () => {
       });
     });
 
-    it('이미지 전송 성공 시 모달을 닫는다', async () => {
-      mockMutate.mockImplementation((_variables, options) => {
-        options?.onSuccess?.();
-      });
-
+    it('전송 버튼을 클릭하면 sendMessage를 호출하고 모달을 닫는다', async () => {
       renderModal();
 
       const file = new File(['dummy'], 'test.png', { type: 'image/png' });
@@ -70,9 +68,12 @@ describe('ImageUploadModal', () => {
 
       fireEvent.click(screen.getByRole('button', { name: '전송' }));
 
-      await waitFor(() => {
-        expect(onOpenChange).toHaveBeenCalledWith(false);
+      expect(mockMutate).toHaveBeenCalledWith({
+        id: MOCK_MESSAGE_ID,
+        type: 'IMAGE',
+        file,
       });
+      expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
     it('닫기 버튼을 누르면 모달을 닫는다', () => {
@@ -97,32 +98,6 @@ describe('ImageUploadModal', () => {
         .querySelector('input[type="file"]')!;
 
       fireEvent.change(input, { target: { files: [file] } });
-
-      await waitFor(() => {
-        expect(screen.getByRole('alert')).toHaveTextContent(errorMessage);
-      });
-    });
-
-    it('전송 실패 시 에러 메시지를 표시한다', async () => {
-      const errorMessage = '이미지 전송에 실패했습니다.';
-      mockMutate.mockImplementation((_variables, options) => {
-        options?.onError?.(new Error(errorMessage));
-      });
-
-      renderModal();
-
-      const file = new File(['dummy'], 'test.png', { type: 'image/png' });
-      const input = screen
-        .getByTestId('file-uploader-dropzone')
-        .querySelector('input[type="file"]')!;
-
-      fireEvent.change(input, { target: { files: [file] } });
-
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: '전송' })).toBeEnabled();
-      });
-
-      fireEvent.click(screen.getByRole('button', { name: '전송' }));
 
       await waitFor(() => {
         expect(screen.getByRole('alert')).toHaveTextContent(errorMessage);

@@ -74,12 +74,12 @@ describe('useSendMessage', () => {
   it('TEXT 타입 전송 시 sendMessage API를 호출해야 한다', async () => {
     const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
 
-    result.current.mutate({ type: 'TEXT', content: 'hello' });
+    result.current.mutate({ id: 'msg-text-1', type: 'TEXT', content: 'hello' });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'TEXT', content: 'hello', roomId }),
+      expect.objectContaining({ id: 'msg-text-1', type: 'TEXT', content: 'hello', roomId }),
     );
   });
 
@@ -91,13 +91,18 @@ describe('useSendMessage', () => {
 
     const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
 
-    result.current.mutate({ type: 'IMAGE', file: mockFile });
+    result.current.mutate({ id: 'msg-image-1', type: 'IMAGE', file: mockFile });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(uploadMessageImage).toHaveBeenCalledWith(roomId, mockFile);
     expect(sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'IMAGE', content: 'https://example.com/test.png', roomId }),
+      expect.objectContaining({
+        id: 'msg-image-1',
+        type: 'IMAGE',
+        content: 'https://example.com/test.png',
+        roomId,
+      }),
     );
   });
 
@@ -109,7 +114,7 @@ describe('useSendMessage', () => {
 
       const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
 
-      result.current.mutate({ type: 'TEXT', content: '임시 메시지' });
+      result.current.mutate({ id: 'msg-optimistic-1', type: 'TEXT', content: '임시 메시지' });
 
       await waitFor(() => {
         const cache = queryClient.getQueryData<MessagesInfiniteData>(messageKeys.list(roomId));
@@ -117,6 +122,7 @@ describe('useSendMessage', () => {
         expect(cache?.pages[0].messages).toHaveLength(2);
         expect(cache?.pages[0].messages[0].content).toBe('기존 메시지');
         expect(cache?.pages[0].messages[1].content).toBe('임시 메시지');
+        expect(cache?.pages[0].messages[1].id).toBe('msg-optimistic-1');
         expect(cache?.pages[0].messages[1].status).toBe('SENDING');
       });
     });
@@ -127,7 +133,7 @@ describe('useSendMessage', () => {
 
       const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
 
-      result.current.mutate({ type: 'TEXT', content: '실패할 메시지' });
+      result.current.mutate({ id: 'msg-fail-1', type: 'TEXT', content: '실패할 메시지' });
 
       await waitFor(() => expect(result.current.isError).toBe(true));
 
@@ -136,7 +142,29 @@ describe('useSendMessage', () => {
       expect(cache?.pages[0].messages).toHaveLength(2);
       expect(cache?.pages[0].messages[0].content).toBe('기존 메시지');
       expect(cache?.pages[0].messages[1].content).toBe('실패할 메시지');
+      expect(cache?.pages[0].messages[1].id).toBe('msg-fail-1');
       expect(cache?.pages[0].messages[1].status).toBe('FAILED');
+    });
+
+    it('IMAGE 타입 전송 시 이미지 업로드 성공 후 메시지 저장이 실패해도 캐시의 content는 업로드된 이미지 URL로 유지되어야 한다', async () => {
+      queryClient.setQueryData(messageKeys.list(roomId), createMockCache());
+      const mockFile = new File(['image-content'], 'test.png', { type: 'image/png' });
+      vi.mocked(uploadMessageImage).mockResolvedValue({
+        imageUrl: 'https://example.com/uploaded.png',
+        storagePath: '',
+      });
+      vi.mocked(sendMessage).mockRejectedValue(new Error('DB 저장 실패'));
+
+      const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
+
+      result.current.mutate({ id: 'msg-image-1', type: 'IMAGE', file: mockFile });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+
+      const cache = queryClient.getQueryData<MessagesInfiniteData>(messageKeys.list(roomId));
+      expect(cache?.pages[0].messages).toHaveLength(2);
+      expect(cache?.pages[0].messages[1].id).toBe('msg-image-1');
+      expect(cache?.pages[0].messages[1].content).toBe('https://example.com/uploaded.png');
     });
 
     it('전송 성공 시(onSuccess) 임시 메시지를 서버 데이터로 교체해야 한다', async () => {
@@ -146,7 +174,7 @@ describe('useSendMessage', () => {
 
       const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
 
-      result.current.mutate({ type: 'TEXT', content: '성공 메시지' });
+      result.current.mutate({ id: 'msg-success-1', type: 'TEXT', content: '성공 메시지' });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -155,6 +183,7 @@ describe('useSendMessage', () => {
       expect(cache?.pages[0].messages).toHaveLength(2);
       expect(cache?.pages[0].messages[0].content).toBe('기존 메시지');
       expect(cache?.pages[0].messages[1].content).toBe('성공 메시지');
+      expect(cache?.pages[0].messages[1].id).toBe('msg-success-1');
       expect(cache?.pages[0].messages[1].status).toBeUndefined();
     });
   });
