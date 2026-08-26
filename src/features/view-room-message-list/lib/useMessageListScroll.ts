@@ -1,10 +1,9 @@
-import { RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { type MessageWithUserAndStatus } from '@/entities/message/model/types';
 
 interface UseMessageListScrollParams {
   feedRef: RefObject<HTMLDivElement | null>;
-  bottomRef: RefObject<HTMLDivElement | null>;
   messages: MessageWithUserAndStatus[];
   isLoading: boolean;
   currentUserId?: string;
@@ -16,7 +15,6 @@ const SCROLL_BOTTOM_THRESHOLD = 80;
 
 export default function useMessageListScroll({
   feedRef,
-  bottomRef,
   messages,
   isLoading = false,
   currentUserId,
@@ -45,14 +43,18 @@ export default function useMessageListScroll({
   };
 
   const scrollToBottom = useCallback(
-    (behavior: ScrollBehavior = 'smooth') => {
-      const bottom = bottomRef.current;
-      if (!bottom) return;
+    (behavior: ScrollBehavior = 'auto') => {
+      const feed = feedRef.current;
+      if (!feed) return;
 
-      bottom.scrollIntoView({ block: 'end', behavior });
+      if (behavior === 'smooth') {
+        feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
+      } else {
+        feed.scrollTop = feed.scrollHeight;
+      }
       setIsAwayFromBottom(false);
     },
-    [bottomRef],
+    [feedRef],
   );
 
   useLayoutEffect(() => {
@@ -64,7 +66,7 @@ export default function useMessageListScroll({
     lastMessageIdRef.current = currentLastMessage.id;
 
     if (isInitialLoadRef.current) {
-      scrollToBottom('instant');
+      scrollToBottom();
       isInitialLoadRef.current = false;
       return;
     }
@@ -83,10 +85,10 @@ export default function useMessageListScroll({
     const isMyMessage = currentLastMessage.userId === currentUserId;
     if (isNewMessageAdded) {
       if (isMyMessage || !isAwayFromBottom) {
-        scrollToBottom('instant');
+        scrollToBottom();
       }
     }
-  }, [messages, currentUserId, isAwayFromBottom, scrollToBottom, feedRef]);
+  }, [messages, currentUserId, isAwayFromBottom, feedRef, scrollToBottom]);
 
   return {
     isAwayFromBottom,

@@ -21,7 +21,7 @@ vi.mock('@/entities/message/ui/MessageBubble', () => ({
 }));
 
 beforeAll(() => {
-  window.HTMLElement.prototype.scrollIntoView = vi.fn();
+  window.HTMLElement.prototype.scrollTo = vi.fn();
 });
 
 const renderRoomMessageList = (roomId: string) => {
@@ -56,6 +56,27 @@ const mockMessages = [
     },
   },
 ];
+
+const MOCK_CLIENT_HEIGHT = 300;
+const MOCK_SCROLL_HEIGHT = 900;
+const SCROLL_POSITION_AWAY_FROM_BOTTOM = 100;
+const SCROLL_POSITION_TOP = 0;
+
+const setFeedScroll = (
+  feed: HTMLElement,
+  scrollTop: number,
+  options?: { clientHeight?: number; scrollHeight?: number },
+) => {
+  Object.defineProperties(feed, {
+    clientHeight: { configurable: true, value: options?.clientHeight ?? MOCK_CLIENT_HEIGHT },
+    scrollHeight: {
+      configurable: true,
+      value: options?.scrollHeight ?? MOCK_SCROLL_HEIGHT,
+      writable: true,
+    },
+    scrollTop: { configurable: true, value: scrollTop, writable: true },
+  });
+};
 
 describe('RoomMessageList', () => {
   beforeEach(() => {
@@ -104,13 +125,7 @@ describe('RoomMessageList', () => {
     renderRoomMessageList('room-1');
     const feed = screen.getByRole('log', { name: '메시지 피드' });
 
-    // 바닥에서 위로 80px 이상 스크롤된 상태
-    Object.defineProperties(feed, {
-      clientHeight: { configurable: true, value: 300 },
-      scrollHeight: { configurable: true, value: 900 },
-      scrollTop: { configurable: true, value: 100 },
-    });
-
+    setFeedScroll(feed, SCROLL_POSITION_AWAY_FROM_BOTTOM);
     fireEvent.scroll(feed);
 
     expect(
@@ -119,25 +134,22 @@ describe('RoomMessageList', () => {
   });
 
   it('하단 이동 버튼을 클릭하면 최하단으로 스크롤이 이동해야 한다', () => {
-    const scrollIntoViewSpy = vi.fn();
-    window.HTMLElement.prototype.scrollIntoView = scrollIntoViewSpy;
+    const scrollToSpy = vi.fn();
+    window.HTMLElement.prototype.scrollTo = scrollToSpy;
 
     renderRoomMessageList('room-1');
     const feed = screen.getByRole('log', { name: '메시지 피드' });
 
-    // 바닥에서 벗어난 상태
-    Object.defineProperties(feed, {
-      clientHeight: { configurable: true, value: 300 },
-      scrollHeight: { configurable: true, value: 900 },
-      scrollTop: { configurable: true, value: 100 },
-    });
-
+    setFeedScroll(feed, SCROLL_POSITION_AWAY_FROM_BOTTOM);
     fireEvent.scroll(feed);
 
     const button = screen.getByRole('button', { name: '메시지 리스트 최하단으로 이동' });
     fireEvent.click(button);
 
-    expect(scrollIntoViewSpy).toHaveBeenCalled();
+    expect(scrollToSpy).toHaveBeenCalledWith({
+      top: MOCK_SCROLL_HEIGHT,
+      behavior: 'smooth',
+    });
   });
 
   it('메시지가 없으면 하단 이동 버튼을 렌더링하지 않아야 한다', () => {
@@ -173,12 +185,7 @@ describe('RoomMessageList', () => {
     renderRoomMessageList('room-1');
 
     const feed = screen.getByRole('log', { name: '메시지 피드' });
-    Object.defineProperties(feed, {
-      clientHeight: { configurable: true, value: 300 },
-      scrollHeight: { configurable: true, value: 900, writable: true },
-      scrollTop: { configurable: true, value: 0, writable: true },
-    });
-
+    setFeedScroll(feed, SCROLL_POSITION_TOP);
     fireEvent.scroll(feed);
 
     expect(fetchNextPageMock).toHaveBeenCalled();
@@ -200,12 +207,7 @@ describe('RoomMessageList', () => {
     renderRoomMessageList('room-1');
 
     const feed = screen.getByRole('log', { name: '메시지 피드' });
-    Object.defineProperties(feed, {
-      clientHeight: { configurable: true, value: 300 },
-      scrollHeight: { configurable: true, value: 900, writable: true },
-      scrollTop: { configurable: true, value: 0, writable: true },
-    });
-
+    setFeedScroll(feed, SCROLL_POSITION_TOP);
     fireEvent.scroll(feed);
 
     expect(fetchNextPageMock).not.toHaveBeenCalled();
@@ -227,12 +229,7 @@ describe('RoomMessageList', () => {
     renderRoomMessageList('room-1');
 
     const feed = screen.getByRole('log', { name: '메시지 피드' });
-    Object.defineProperties(feed, {
-      clientHeight: { configurable: true, value: 300 },
-      scrollHeight: { configurable: true, value: 900, writable: true },
-      scrollTop: { configurable: true, value: 0, writable: true },
-    });
-
+    setFeedScroll(feed, SCROLL_POSITION_TOP);
     fireEvent.scroll(feed);
 
     expect(fetchNextPageMock).not.toHaveBeenCalled();

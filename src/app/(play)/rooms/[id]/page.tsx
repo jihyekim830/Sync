@@ -37,7 +37,7 @@ export default async function Room({ params }: RoomPageProps) {
     <div className="flex flex-1 min-h-0 overflow-hidden">
       <section aria-label="중앙 채팅 영역" className="flex flex-col flex-1 min-h-0 overflow-hidden">
         <HydrationBoundary state={dehydrate(queryClient)}>
-          {user && <RoomMessageList key={roomId} roomId={roomId} currentUserId={user.id} />}
+          {user && <RoomMessageList key={roomId} roomId={roomId} />}
         </HydrationBoundary>
         <MessageComposer roomId={roomId} />
       </section>
