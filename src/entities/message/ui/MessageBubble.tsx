@@ -11,11 +11,12 @@ import { Button } from '@/shared/ui/Button';
 interface MessageBubbleProps {
   message: MessageWithUserAndStatus;
   isMyMessage: boolean;
+  onImageLoad?: () => void;
 }
 
 const DELETED_USER_NICKNAME = '탈퇴한 사용자';
 
-export default function MessageBubble({ message, isMyMessage }: MessageBubbleProps) {
+export default function MessageBubble({ message, isMyMessage, onImageLoad }: MessageBubbleProps) {
   const removeFailedMessage = useRemoveFailedMessage({
     roomId: message.roomId,
   });
@@ -74,7 +75,8 @@ export default function MessageBubble({ message, isMyMessage }: MessageBubblePro
                 src={message.content}
                 alt={`${nickname}님이 전송한 이미지`}
                 loading="lazy"
-                className="h-auto w-auto max-h-80 max-w-full rounded-lg object-contain"
+                className="h-auto w-auto max-h-64 max-w-64 rounded-lg object-contain"
+                onLoad={onImageLoad}
               />
             ) : (
               <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>

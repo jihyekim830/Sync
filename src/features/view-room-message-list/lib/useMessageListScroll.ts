@@ -1,12 +1,13 @@
-import { RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 
-import { type MessageWithUser } from '@/entities/message/model/schema';
+import { type MessageWithUserAndStatus } from '@/entities/message/model/types';
 
 interface UseMessageListScrollParams {
   feedRef: RefObject<HTMLDivElement | null>;
   bottomRef: RefObject<HTMLDivElement | null>;
-  messages: MessageWithUser[];
+  messages: MessageWithUserAndStatus[];
   isLoading: boolean;
+  currentUserId?: string;
   onReachTop: () => void;
 }
 
@@ -18,6 +19,7 @@ export default function useMessageListScroll({
   bottomRef,
   messages,
   isLoading = false,
+  currentUserId,
   onReachTop,
 }: UseMessageListScrollParams) {
   const [isAwayFromBottom, setIsAwayFromBottom] = useState(false);
@@ -25,6 +27,7 @@ export default function useMessageListScroll({
   const prevScrollTopRef = useRef(0);
   const shouldRestoreScrollRef = useRef(false);
   const isInitialLoadRef = useRef(true);
+  const lastMessageIdRef = useRef<string | null>(null);
 
   const handleScroll = () => {
     const feed = feedRef.current;
@@ -35,11 +38,6 @@ export default function useMessageListScroll({
       prevScrollTopRef.current = feed.scrollTop;
       shouldRestoreScrollRef.current = true;
       onReachTop();
-    }
-
-    if (isLoading && shouldRestoreScrollRef.current) {
-      prevScrollHeightRef.current = feed.scrollHeight;
-      prevScrollTopRef.current = feed.scrollTop;
     }
 
     const distanceFromBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
@@ -57,19 +55,19 @@ export default function useMessageListScroll({
     [bottomRef],
   );
 
-  useEffect(() => {
-    const feed = feedRef.current;
-    if (!feed) return;
-
-    if (isInitialLoadRef.current && messages.length > 0) {
-      scrollToBottom('auto');
-      isInitialLoadRef.current = false;
-    }
-  }, [messages.length, scrollToBottom, feedRef]);
-
   useLayoutEffect(() => {
     const feed = feedRef.current;
-    if (!feed) return;
+    if (!feed || messages.length === 0) return;
+
+    const currentLastMessage = messages[messages.length - 1];
+    const prevLastMessageId = lastMessageIdRef.current;
+    lastMessageIdRef.current = currentLastMessage.id;
+
+    if (isInitialLoadRef.current) {
+      scrollToBottom('instant');
+      isInitialLoadRef.current = false;
+      return;
+    }
 
     if (shouldRestoreScrollRef.current) {
       const scrollHeightDiff = feed.scrollHeight - prevScrollHeightRef.current;
@@ -78,8 +76,17 @@ export default function useMessageListScroll({
         feed.scrollTop = prevScrollTopRef.current + scrollHeightDiff;
         shouldRestoreScrollRef.current = false;
       }
+      return;
     }
-  }, [messages, feedRef]);
+
+    const isNewMessageAdded = prevLastMessageId !== currentLastMessage.id;
+    const isMyMessage = currentLastMessage.userId === currentUserId;
+    if (isNewMessageAdded) {
+      if (isMyMessage || !isAwayFromBottom) {
+        scrollToBottom('instant');
+      }
+    }
+  }, [messages, currentUserId, isAwayFromBottom, scrollToBottom, feedRef]);
 
   return {
     isAwayFromBottom,

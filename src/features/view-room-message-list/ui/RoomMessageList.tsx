@@ -7,6 +7,7 @@ import { QueryErrorResetBoundary } from '@tanstack/react-query';
 
 import { useMessages } from '@/entities/message/api/useMessages';
 import { useMessageSubscription } from '@/entities/message/api/useMessageSubscription';
+import { type MessageWithUser } from '@/entities/message/model/schema';
 import MessageBubble from '@/entities/message/ui/MessageBubble';
 import useMessageListScroll from '@/features/view-room-message-list/lib/useMessageListScroll';
 import RoomMessageListSkeleton from '@/features/view-room-message-list/ui/RoomMessageListSkeleton';
@@ -52,10 +53,20 @@ function RoomMessageListContent({ roomId }: RoomMessageListProps) {
     bottomRef,
     messages,
     isLoading: isFetchingNextPage,
+    currentUserId,
     onReachTop: () => {
       if (hasNextPage && !isFetchingNextPage) fetchNextPage();
     },
   });
+
+  const handleImageLoad = (message: MessageWithUser) => {
+    const isMyMessage = message.userId === currentUserId;
+    const isLastMessage = message.id === messages[messages.length - 1]?.id;
+
+    if (!isAwayFromBottom || (isMyMessage && isLastMessage)) {
+      scrollToBottom('instant');
+    }
+  };
 
   return (
     <div className="relative flex flex-1 min-h-0 overflow-hidden">
@@ -77,6 +88,7 @@ function RoomMessageListContent({ roomId }: RoomMessageListProps) {
                   key={message.id}
                   message={message}
                   isMyMessage={message.userId === currentUserId}
+                  onImageLoad={() => handleImageLoad(message)}
                 />
               ))}
             </ol>
