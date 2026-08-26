@@ -1,28 +1,45 @@
-import Image from 'next/image';
+import { CircleAlert, RotateCw, X } from 'lucide-react';
 
+import useResendFailedMessage from '@/entities/message/api/useResendFailedMessage';
 import { formatSentTime } from '@/entities/message/lib/format';
-import { type MessageWithUser } from '@/entities/message/model/schema';
+import { type MessageWithUserAndStatus } from '@/entities/message/model/types';
+import useRemoveFailedMessage from '@/entities/message/model/useRemoveFailedMessage';
 import { cn } from '@/shared/lib/utils';
 import { Avatar } from '@/shared/ui/Avatar';
+import { Button } from '@/shared/ui/Button';
 
 interface MessageBubbleProps {
-  message: MessageWithUser;
+  message: MessageWithUserAndStatus;
   isMyMessage: boolean;
+  onImageLoad?: () => void;
 }
 
-const DEFAULT_NICKNAME = '알 수 없음';
+const DELETED_USER_NICKNAME = '탈퇴한 사용자';
 
-export default function MessageBubble({ message, isMyMessage }: MessageBubbleProps) {
-  const nickname = message.user?.nickname ?? DEFAULT_NICKNAME;
-  const profileImg = message.user?.profileImg ?? undefined;
+export default function MessageBubble({ message, isMyMessage, onImageLoad }: MessageBubbleProps) {
+  const removeFailedMessage = useRemoveFailedMessage({
+    roomId: message.roomId,
+  });
+  const { mutate: resendFailedMessage } = useResendFailedMessage({
+    roomId: message.roomId,
+  });
+
+  const nickname = message.user?.nickname ?? DELETED_USER_NICKNAME;
+  const profileImg = message.user?.profileImg;
   const createdAt = message.createdAt.toISOString();
+
+  const isImageMessage = message.type === 'IMAGE';
+  const isTextMessage = message.type === 'TEXT';
+  const isSending = message.status === 'SENDING';
+  const isFailed = message.status === 'FAILED';
 
   return (
     <li
       data-testid="chat-message"
       data-message-id={message.id}
       data-is-my-message={isMyMessage}
-      className={cn('flex w-full', {
+      data-status={message.status}
+      className={cn('group flex w-full', {
         'justify-end': isMyMessage,
         'justify-start': !isMyMessage,
       })}
@@ -43,31 +60,89 @@ export default function MessageBubble({ message, isMyMessage }: MessageBubblePro
             <span className="px-1 text-xs font-medium text-muted-foreground">{nickname}</span>
           )}
           <div
-            className={cn('rounded-lg px-3 py-2 text-sm leading-6 shadow-sm', {
-              'rounded-br-sm bg-primary text-primary-foreground': isMyMessage,
-              'rounded-bl-sm bg-muted text-foreground': !isMyMessage,
+            className={cn('text-sm leading-6 transition-opacity', {
+              'rounded-lg px-3 py-2 shadow-sm': isTextMessage,
+              'p-0 bg-transparent shadow-none': isImageMessage,
+              'rounded-br-sm bg-primary text-primary-foreground': isMyMessage && isTextMessage,
+              'rounded-bl-sm bg-muted text-foreground': !isMyMessage && isTextMessage,
+              'opacity-50': isSending,
             })}
           >
-            {message.type === 'IMAGE' ? (
-              <Image
+            {isImageMessage ? (
+              // Next.js 자체 이미지 최적화가 불필요하여 네이티브 img 태그를 사용합니다.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
                 src={message.content}
                 alt={`${nickname}님이 전송한 이미지`}
-                width={320}
-                height={200}
-                unoptimized
-                className="max-h-64 w-full min-w-48 rounded-md object-cover"
+                loading="lazy"
+                className="h-auto w-auto max-h-64 max-w-64 rounded-lg object-contain"
+                onLoad={onImageLoad}
               />
             ) : (
               <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>
             )}
           </div>
-          <time
-            dateTime={createdAt}
-            className="px-1 text-[11px] leading-none text-muted-foreground"
-            suppressHydrationWarning
-          >
-            {formatSentTime(createdAt)}
-          </time>
+          <div className="flex h-5 items-center gap-1 px-1">
+            {isFailed ? (
+              <div className="flex items-center gap-1">
+                <div
+                  className={cn(
+                    'flex items-center gap-1 text-[11px] font-medium text-destructive',
+                    isMyMessage && 'group-hover:hidden',
+                  )}
+                >
+                  <CircleAlert className="size-3 shrink-0" aria-hidden="true" />
+                  <span>전송 실패</span>
+                </div>
+                {isMyMessage && (
+                  <div className="hidden items-center gap-1 group-hover:flex">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label="메시지 재전송"
+                      className="h-5 gap-1 px-1.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                      onClick={() =>
+                        resendFailedMessage({
+                          messageId: message.id,
+                          type: message.type,
+                          content: message.content,
+                        })
+                      }
+                    >
+                      <RotateCw className="size-3" aria-hidden="true" />
+                      <span>재전송</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label="메시지 전송 취소"
+                      className="h-5 gap-1 px-1.5 text-[11px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() =>
+                        removeFailedMessage({
+                          messageId: message.id,
+                          type: message.type,
+                          content: message.content,
+                        })
+                      }
+                    >
+                      <X className="size-3" aria-hidden="true" />
+                      <span>취소</span>
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <time
+                dateTime={createdAt}
+                className="text-[11px] leading-none text-muted-foreground"
+                suppressHydrationWarning
+              >
+                {formatSentTime(createdAt)}
+              </time>
+            )}
+          </div>
         </div>
       </div>
     </li>

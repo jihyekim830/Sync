@@ -3,23 +3,33 @@ export const AUTH_ERRORS = {
 } as const;
 
 export const ROOM_ERRORS = {
+  INVALID_ID: 'ROOM_INVALID_ID',
   MEMBER_NOT_FOUND: 'ROOM_MEMBER_NOT_FOUND',
+} as const;
+
+export const MESSAGE_ERRORS = {
+  ID_CONFLICT: 'MESSAGE_ID_CONFLICT',
+  ID_INVALID: 'MESSAGE_ID_INVALID',
+  CONTENT_INVALID: 'MESSAGE_CONTENT_INVALID',
 } as const;
 
 export const SYSTEM_ERRORS = {
   DATABASE_ERROR: 'DATABASE_ERROR',
   ZOD_VALIDATION_ERROR: 'ZOD_VALIDATION_ERROR',
+  INVALID_INPUT: 'INVALID_INPUT',
 } as const;
 
 export const ERROR_CODES = {
   AUTH: AUTH_ERRORS,
   ROOM: ROOM_ERRORS,
+  MESSAGE: MESSAGE_ERRORS,
   SYSTEM: SYSTEM_ERRORS,
 } as const;
 
 export type ErrorCode =
   | (typeof AUTH_ERRORS)[keyof typeof AUTH_ERRORS]
   | (typeof ROOM_ERRORS)[keyof typeof ROOM_ERRORS]
+  | (typeof MESSAGE_ERRORS)[keyof typeof MESSAGE_ERRORS]
   | (typeof SYSTEM_ERRORS)[keyof typeof SYSTEM_ERRORS];
 
 export interface ApiErrorResponse {
@@ -40,6 +50,36 @@ export const ZOD_VALIDATION_ERROR = {
   message: 'DB 응답 데이터가 정의된 규격과 다릅니다.',
 } as const;
 
+export const AUTH_UNAUTHORIZED_ERROR = {
+  code: ERROR_CODES.AUTH.UNAUTHORIZED,
+  message: '로그인이 필요합니다.',
+} as const;
+
+export const MESSAGE_ID_CONFLICT_ERROR = {
+  code: ERROR_CODES.MESSAGE.ID_CONFLICT,
+  message: '이미 전송되었거나 중복된 메시지입니다.',
+} as const;
+
+export const MESSAGE_ID_INVALID_ERROR = {
+  code: ERROR_CODES.MESSAGE.ID_INVALID,
+  message: '유효하지 않은 메시지 ID입니다.',
+} as const;
+
+export const MESSAGE_CONTENT_INVALID_ERROR = {
+  code: ERROR_CODES.MESSAGE.CONTENT_INVALID,
+  message: '유효하지 않은 메시지 형식입니다.',
+} as const;
+
+export const ROOM_ID_INVALID_ERROR = {
+  code: ERROR_CODES.ROOM.INVALID_ID,
+  message: '유효하지 않은 채팅방 ID입니다.',
+} as const;
+
+export const ROOM_MEMBER_NOT_FOUND_ERROR = {
+  code: ERROR_CODES.ROOM.MEMBER_NOT_FOUND,
+  message: '채팅방 참여 정보를 찾을 수 없습니다.',
+} as const;
+
 export class AppError extends Error {
   code: ErrorCode;
 
@@ -49,4 +89,3 @@ export class AppError extends Error {
     this.code = code;
   }
 }
-

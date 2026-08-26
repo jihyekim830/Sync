@@ -1,11 +1,14 @@
 import z from 'zod';
 
+export const MessageIdSchema = z.uuid();
+export type MessageId = z.infer<typeof MessageIdSchema>;
+
 export const MessageTypeSchema = z.enum(['TEXT', 'IMAGE']);
 export type MessageType = z.infer<typeof MessageTypeSchema>;
 
-// Raw Message (DB Schema mapping)
+// Raw Message
 export const RawMessageSchema = z.object({
-  id: z.uuid(),
+  id: MessageIdSchema,
   room_id: z.uuid(),
   user_id: z.uuid().nullable(),
   content: z.string(),
@@ -14,7 +17,7 @@ export const RawMessageSchema = z.object({
 });
 export type RawMessage = z.infer<typeof RawMessageSchema>;
 
-// Message (transformed to camelCase)
+// Message
 export const MessageSchema = RawMessageSchema.transform((db) => ({
   id: db.id,
   roomId: db.room_id,
@@ -78,3 +81,51 @@ export const MessagesSelectByRoomIdResultSchema = RawMessagesSelectByRoomIdResul
   }),
 );
 export type MessagesSelectByRoomIdResult = z.infer<typeof MessagesSelectByRoomIdResultSchema>;
+
+// Message Select By Id
+export const RawMessageSelectByIdArgsSchema = z.object({
+  id: MessageIdSchema,
+  room_id: z.uuid(),
+  user_id: z.uuid(),
+});
+export type RawMessageSelectByIdArgs = z.infer<typeof RawMessageSelectByIdArgsSchema>;
+
+export const RawMessageSelectByIdResultSchema = RawMessageWithUserSchema.nullable();
+export type RawMessageSelectByIdResult = z.infer<typeof RawMessageSelectByIdResultSchema>;
+
+export const MessageSelectByIdResultSchema = RawMessageSelectByIdResultSchema.transform((db) =>
+  db ? MessageWithUserSchema.parse(db) : null,
+);
+export type MessageSelectByIdResult = z.infer<typeof MessageSelectByIdResultSchema>;
+
+// Message Insert
+export const RawMessageInsertArgsSchema = z.object({
+  id: MessageIdSchema,
+  room_id: z.uuid(),
+  user_id: z.uuid(),
+  content: z.string(),
+  type: MessageTypeSchema,
+});
+export type RawMessageInsertArgs = z.infer<typeof RawMessageInsertArgsSchema>;
+
+// Send Message Params
+export const SendMessageParamsSchema = z.object({
+  id: MessageIdSchema,
+  roomId: z.uuid(),
+  type: MessageTypeSchema,
+  content: z.string(),
+});
+export type SendMessageParams = z.infer<typeof SendMessageParamsSchema>;
+
+// Upload Message Image Result
+export const RawUploadMessageImageResultSchema = z.object({
+  image_url: z.string(),
+  storage_path: z.string(),
+});
+export type RawUploadMessageImageResult = z.infer<typeof RawUploadMessageImageResultSchema>;
+
+export const UploadMessageImageResultSchema = RawUploadMessageImageResultSchema.transform((raw) => ({
+  imageUrl: raw.image_url,
+  storagePath: raw.storage_path,
+}));
+export type UploadMessageImageResult = z.infer<typeof UploadMessageImageResultSchema>;

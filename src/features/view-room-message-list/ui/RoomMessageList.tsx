@@ -1,12 +1,13 @@
 'use client';
 
 import { CircleArrowDown, ImageIcon } from 'lucide-react';
-import { Suspense, useRef } from 'react';
+import { Suspense, useRef, useSyncExternalStore } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 
 import { useMessages } from '@/entities/message/api/useMessages';
 import { useMessageSubscription } from '@/entities/message/api/useMessageSubscription';
+import { type MessageWithUser } from '@/entities/message/model/schema';
 import MessageBubble from '@/entities/message/ui/MessageBubble';
 import useMessageListScroll from '@/features/view-room-message-list/lib/useMessageListScroll';
 import RoomMessageListSkeleton from '@/features/view-room-message-list/ui/RoomMessageListSkeleton';
@@ -17,7 +18,21 @@ interface RoomMessageListProps {
   roomId: string;
 }
 
+const emptySubscribe = () => () => {};
+
 export default function RoomMessageList({ roomId }: RoomMessageListProps) {
+  // SSR 시 메시지 목록을 완성해서 내려주면 발생하는 스크롤 점프 현상을 방지하기 위해
+  // SSR 시 스켈레톤을 내려주고, 클라이언트에서 Hydration 완료 후 메시지 목록을 렌더링합니다.
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+
+  if (!isClient) {
+    return <RoomMessageListSkeleton />;
+  }
+
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
@@ -46,16 +61,24 @@ function RoomMessageListContent({ roomId }: RoomMessageListProps) {
   const currentUserId = 'CURRENT_USER_ID';
 
   const feedRef = useRef<HTMLDivElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
   const { isAwayFromBottom, handleScroll, scrollToBottom } = useMessageListScroll({
     feedRef,
-    bottomRef,
     messages,
     isLoading: isFetchingNextPage,
+    currentUserId,
     onReachTop: () => {
       if (hasNextPage && !isFetchingNextPage) fetchNextPage();
     },
   });
+
+  const handleImageLoad = (message: MessageWithUser) => {
+    const isMyMessage = message.userId === currentUserId;
+    const isLastMessage = message.id === messages[messages.length - 1]?.id;
+
+    if (!isAwayFromBottom || (isMyMessage && isLastMessage)) {
+      scrollToBottom('auto');
+    }
+  };
 
   return (
     <div className="relative flex flex-1 min-h-0 overflow-hidden">
@@ -70,18 +93,16 @@ function RoomMessageListContent({ roomId }: RoomMessageListProps) {
         onScroll={handleScroll}
       >
         {messages.length > 0 ? (
-          <>
-            <ol className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6">
-              {messages.map((message) => (
-                <MessageBubble
-                  key={message.id}
-                  message={message}
-                  isMyMessage={message.userId === currentUserId}
-                />
-              ))}
-            </ol>
-            <div ref={bottomRef} aria-hidden="true" />
-          </>
+          <ol className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6">
+            {messages.map((message) => (
+              <MessageBubble
+                key={message.id}
+                message={message}
+                isMyMessage={message.userId === currentUserId}
+                onImageLoad={() => handleImageLoad(message)}
+              />
+            ))}
+          </ol>
         ) : (
           <div className="flex h-full min-h-80 items-center justify-center p-6">
             <div role="status" className="grid justify-items-center gap-3 text-center">

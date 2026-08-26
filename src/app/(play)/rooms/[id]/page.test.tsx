@@ -23,6 +23,10 @@ vi.mock('@/features/view-room-message-list', () => ({
   RoomMessageList: () => null,
 }));
 
+vi.mock('@/features/send-room-message', () => ({
+  MessageComposer: () => null,
+}));
+
 vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>();
 
@@ -61,4 +65,3 @@ describe('Room', () => {
     );
   });
 });
-

@@ -2,11 +2,14 @@ import z from 'zod';
 
 // Room
 
+export const RoomIdSchema = z.uuid();
+export type RoomId = z.infer<typeof RoomIdSchema>;
+
 export const RoomStatusSchema = z.enum(['WAITING', 'IN_PROGRESS', 'COMPLETED']);
 export type RoomStatus = z.infer<typeof RoomStatusSchema>;
 
 export const RawRoomSchema = z.object({
-  id: z.uuid(),
+  id: RoomIdSchema,
   host_id: z.uuid(),
   invite_code: z.string(),
   name: z.string(),

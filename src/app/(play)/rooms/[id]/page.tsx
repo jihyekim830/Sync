@@ -1,4 +1,3 @@
-import { Send } from 'lucide-react';
 import {
   dehydrate,
   HydrationBoundary,
@@ -10,12 +9,11 @@ import {
 import { messageKeys } from '@/entities/message/api/query-keys';
 import { getMessages } from '@/entities/message/api/service.server';
 import { type MessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
+import { MessageComposer } from '@/features/send-room-message';
 import { RoomDashboard } from '@/features/view-room-dashboard';
 import { RoomMessageList } from '@/features/view-room-message-list';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { AppError } from '@/shared/model/error';
-import { Button } from '@/shared/ui/Button';
-import { Textarea } from '@/shared/ui/Textarea';
 
 export const runtime = 'edge';
 
@@ -39,23 +37,9 @@ export default async function Room({ params }: RoomPageProps) {
     <div className="flex flex-1 min-h-0 overflow-hidden">
       <section aria-label="중앙 채팅 영역" className="flex flex-col flex-1 min-h-0 overflow-hidden">
         <HydrationBoundary state={dehydrate(queryClient)}>
-          <RoomMessageList key={roomId} roomId={roomId} />
+          {user && <RoomMessageList key={roomId} roomId={roomId} />}
         </HydrationBoundary>
-
-        <form aria-label="메시지 입력" className="shrink-0 border-t bg-card p-4 md:px-6">
-          <div className="mx-auto flex w-full max-w-3xl items-end gap-3">
-            <Textarea
-              aria-label="메시지 내용"
-              placeholder="메시지 입력창 영역"
-              size="sm"
-              className="min-h-12 max-h-28 overflow-y-auto py-3 sm:max-h-36 lg:max-h-44 no-scrollbar"
-            />
-            <Button type="submit" size="lg" className="h-12">
-              <Send className="size-4" aria-hidden="true" />
-              전송
-            </Button>
-          </div>
-        </form>
+        <MessageComposer roomId={roomId} />
       </section>
 
       <aside
