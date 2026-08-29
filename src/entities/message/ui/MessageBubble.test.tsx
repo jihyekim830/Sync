@@ -18,8 +18,8 @@ const mockTextMessage = {
 };
 
 const mockRemoveFailedMessage = vi.fn();
-vi.mock('@/entities/message/model/useRemoveFailedMessage', () => ({
-  default: () => mockRemoveFailedMessage,
+vi.mock('@/entities/message/model/useMessageCacheActions', () => ({
+  default: () => ({ removeMessage: mockRemoveFailedMessage }),
 }));
 
 const mockResendFailedMessage = vi.fn();
