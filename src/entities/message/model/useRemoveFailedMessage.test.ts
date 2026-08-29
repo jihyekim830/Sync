@@ -4,43 +4,16 @@ import { renderHook } from '@testing-library/react';
 
 import { messageKeys } from '@/entities/message/api/query-keys';
 import {
-  type MessagesInfiniteData,
-  type MessageWithUserAndStatus,
-} from '@/entities/message/model/types';
+  createMockMessage,
+  createMockMessagesInfiniteData,
+  MOCK_MESSAGE_ROOM_ID,
+} from '@/entities/message/model/mock';
+import { type MessagesInfiniteData } from '@/entities/message/model/types';
 import useRemoveFailedMessage from '@/entities/message/model/useRemoveFailedMessage';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/lib/test-utils';
 
 describe('useRemoveFailedMessage', () => {
-  const roomId = 'room-123';
   let queryClient: QueryClient;
-
-  const createMockMessage = (
-    overrides: Partial<MessageWithUserAndStatus> = {},
-  ): MessageWithUserAndStatus => ({
-    id: 'msg-1',
-    roomId,
-    userId: 'user-a',
-    content: '테스트 메시지',
-    type: 'TEXT',
-    createdAt: new Date(),
-    user: {
-      id: 'user-a',
-      nickname: '테스트유저',
-      profileImg: null,
-    },
-    ...overrides,
-  });
-
-  const createMockCache = (messages: MessageWithUserAndStatus[]): MessagesInfiniteData => ({
-    pages: [
-      {
-        messages,
-        nextCursor: null,
-        hasMore: false,
-      },
-    ],
-    pageParams: [undefined],
-  });
 
   beforeEach(() => {
     queryClient = createTestQueryClient();
@@ -51,11 +24,11 @@ describe('useRemoveFailedMessage', () => {
     const failedMessage = createMockMessage({ id: 'msg-failed', status: 'FAILED' });
 
     queryClient.setQueryData(
-      messageKeys.list(roomId),
-      createMockCache([successMessage, failedMessage]),
+      messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+      createMockMessagesInfiniteData([successMessage, failedMessage]),
     );
 
-    const { result } = renderHook(() => useRemoveFailedMessage({ roomId }), {
+    const { result } = renderHook(() => useRemoveFailedMessage({ roomId: MOCK_MESSAGE_ROOM_ID }), {
       wrapper: createQueryWrapper(queryClient),
     });
 
@@ -65,7 +38,9 @@ describe('useRemoveFailedMessage', () => {
       content: failedMessage.content,
     });
 
-    const cachedData = queryClient.getQueryData<MessagesInfiniteData>(messageKeys.list(roomId));
+    const cachedData = queryClient.getQueryData<MessagesInfiniteData>(
+      messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+    );
     const messageIds = cachedData?.pages[0].messages.map((message) => message.id);
     expect(messageIds).not.toContain(failedMessage.id);
     expect(messageIds).toContain(successMessage.id);
@@ -81,9 +56,12 @@ describe('useRemoveFailedMessage', () => {
       status: 'FAILED',
     });
 
-    queryClient.setQueryData(messageKeys.list(roomId), createMockCache([failedImageMessage]));
+    queryClient.setQueryData(
+      messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+      createMockMessagesInfiniteData([failedImageMessage]),
+    );
 
-    const { result } = renderHook(() => useRemoveFailedMessage({ roomId }), {
+    const { result } = renderHook(() => useRemoveFailedMessage({ roomId: MOCK_MESSAGE_ROOM_ID }), {
       wrapper: createQueryWrapper(queryClient),
     });
 

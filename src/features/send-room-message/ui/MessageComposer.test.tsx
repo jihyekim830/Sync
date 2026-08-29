@@ -3,15 +3,13 @@ import { type QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { sendMessage } from '@/entities/message/api/service.client';
+import { MOCK_MESSAGE_ID, MOCK_MESSAGE_ROOM_ID } from '@/entities/message/model/mock';
 import MessageComposer from '@/features/send-room-message/ui/MessageComposer';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/lib/test-utils';
 
 vi.mock('@/entities/message/api/service.client', () => ({
   sendMessage: vi.fn(),
 }));
-
-const ROOM_ID = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
-const MOCK_MESSAGE_ID = '11111111-1111-4111-8111-111111111111';
 
 describe('MessageComposer', () => {
   let queryClient: QueryClient;
@@ -23,7 +21,7 @@ describe('MessageComposer', () => {
   });
 
   const renderComposer = () =>
-    render(<MessageComposer roomId={ROOM_ID} />, {
+    render(<MessageComposer roomId={MOCK_MESSAGE_ROOM_ID} />, {
       wrapper: createQueryWrapper(queryClient),
     });
 
@@ -53,7 +51,7 @@ describe('MessageComposer', () => {
       expect(sendMessage).toHaveBeenCalledWith(
         expect.objectContaining({
           id: MOCK_MESSAGE_ID,
-          roomId: ROOM_ID,
+          roomId: MOCK_MESSAGE_ROOM_ID,
           type: 'TEXT',
           content: '안녕하세요',
         }),
