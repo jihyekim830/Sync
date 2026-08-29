@@ -1,6 +1,5 @@
-import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { type QueryClient } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { messageKeys } from '@/entities/message/api/query-keys';
@@ -10,6 +9,7 @@ import {
   type MessagesInfiniteData,
   type MessageWithUserAndStatus,
 } from '@/entities/message/model/types';
+import { createQueryWrapper, createTestQueryClient } from '@/shared/lib/test-utils';
 
 vi.mock('@/entities/message/api/service.client', () => ({
   sendMessage: vi.fn(),
@@ -19,13 +19,6 @@ vi.mock('@/entities/message/api/service.client', () => ({
 describe('useSendMessage', () => {
   const roomId = 'room-123';
   let queryClient: QueryClient;
-
-  const createWrapper = () => {
-    function Wrapper({ children }: { children: ReactNode }) {
-      return createElement(QueryClientProvider, { client: queryClient }, children);
-    }
-    return Wrapper;
-  };
 
   const createMockMessage = (
     overrides: Partial<MessageWithUserAndStatus> = {},
@@ -59,12 +52,7 @@ describe('useSendMessage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
+    queryClient = createTestQueryClient();
   });
 
   afterEach(() => {
@@ -72,7 +60,9 @@ describe('useSendMessage', () => {
   });
 
   it('TEXT 타입 전송 시 sendMessage API를 호출해야 한다', async () => {
-    const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useSendMessage({ roomId }), {
+      wrapper: createQueryWrapper(queryClient),
+    });
 
     result.current.mutate({ id: 'msg-text-1', type: 'TEXT', content: 'hello' });
 
@@ -89,7 +79,9 @@ describe('useSendMessage', () => {
 
     vi.mocked(uploadMessageImage).mockResolvedValue(mockUploadResult);
 
-    const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useSendMessage({ roomId }), {
+      wrapper: createQueryWrapper(queryClient),
+    });
 
     result.current.mutate({ id: 'msg-image-1', type: 'IMAGE', file: mockFile });
 
@@ -112,7 +104,9 @@ describe('useSendMessage', () => {
 
       vi.mocked(sendMessage).mockReturnValue(new Promise(() => {}));
 
-      const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useSendMessage({ roomId }), {
+        wrapper: createQueryWrapper(queryClient),
+      });
 
       result.current.mutate({ id: 'msg-optimistic-1', type: 'TEXT', content: '임시 메시지' });
 
@@ -131,7 +125,9 @@ describe('useSendMessage', () => {
       queryClient.setQueryData(messageKeys.list(roomId), createMockCache());
       vi.mocked(sendMessage).mockRejectedValue(new Error('Network error'));
 
-      const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useSendMessage({ roomId }), {
+        wrapper: createQueryWrapper(queryClient),
+      });
 
       result.current.mutate({ id: 'msg-fail-1', type: 'TEXT', content: '실패할 메시지' });
 
@@ -155,7 +151,9 @@ describe('useSendMessage', () => {
       });
       vi.mocked(sendMessage).mockRejectedValue(new Error('DB 저장 실패'));
 
-      const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useSendMessage({ roomId }), {
+        wrapper: createQueryWrapper(queryClient),
+      });
 
       result.current.mutate({ id: 'msg-image-1', type: 'IMAGE', file: mockFile });
 
@@ -172,7 +170,9 @@ describe('useSendMessage', () => {
 
       vi.mocked(sendMessage).mockImplementation(async (params) => createMockMessage(params));
 
-      const { result } = renderHook(() => useSendMessage({ roomId }), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useSendMessage({ roomId }), {
+        wrapper: createQueryWrapper(queryClient),
+      });
 
       result.current.mutate({ id: 'msg-success-1', type: 'TEXT', content: '성공 메시지' });
 

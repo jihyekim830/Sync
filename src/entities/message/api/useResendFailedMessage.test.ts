@@ -1,6 +1,5 @@
-import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { type QueryClient } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { messageKeys } from '@/entities/message/api/query-keys';
@@ -10,6 +9,7 @@ import {
   type MessagesInfiniteData,
   type MessageWithUserAndStatus,
 } from '@/entities/message/model/types';
+import { createQueryWrapper, createTestQueryClient } from '@/shared/lib/test-utils';
 
 vi.mock('@/entities/message/api/service.client', () => ({
   sendMessage: vi.fn(),
@@ -19,13 +19,6 @@ vi.mock('@/entities/message/api/service.client', () => ({
 describe('useResendFailedMessage', () => {
   const roomId = 'room-123';
   let queryClient: QueryClient;
-
-  const createWrapper = () => {
-    function Wrapper({ children }: { children: ReactNode }) {
-      return createElement(QueryClientProvider, { client: queryClient }, children);
-    }
-    return Wrapper;
-  };
 
   const createMockMessage = (
     overrides: Partial<MessageWithUserAndStatus> = {},
@@ -57,12 +50,7 @@ describe('useResendFailedMessage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
+    queryClient = createTestQueryClient();
   });
 
   afterEach(() => {
@@ -77,7 +65,7 @@ describe('useResendFailedMessage', () => {
       vi.mocked(sendMessage).mockReturnValue(new Promise(() => {}));
 
       const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
+        wrapper: createQueryWrapper(queryClient),
       });
 
       result.current.mutate({
@@ -109,7 +97,7 @@ describe('useResendFailedMessage', () => {
       vi.mocked(sendMessage).mockResolvedValue(serverMessage);
 
       const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
+        wrapper: createQueryWrapper(queryClient),
       });
 
       result.current.mutate({
@@ -140,7 +128,7 @@ describe('useResendFailedMessage', () => {
       vi.mocked(sendMessage).mockRejectedValue(new Error('재전송 실패'));
 
       const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
+        wrapper: createQueryWrapper(queryClient),
       });
 
       result.current.mutate({
@@ -187,7 +175,7 @@ describe('useResendFailedMessage', () => {
       vi.mocked(sendMessage).mockResolvedValue(serverMessage);
 
       const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
+        wrapper: createQueryWrapper(queryClient),
       });
 
       result.current.mutate({
@@ -232,7 +220,7 @@ describe('useResendFailedMessage', () => {
       vi.mocked(sendMessage).mockResolvedValue(serverMessage);
 
       const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
+        wrapper: createQueryWrapper(queryClient),
       });
 
       result.current.mutate({
@@ -271,7 +259,7 @@ describe('useResendFailedMessage', () => {
       vi.mocked(uploadMessageImage).mockRejectedValue(new Error('업로드 실패'));
 
       const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
+        wrapper: createQueryWrapper(queryClient),
       });
 
       result.current.mutate({
