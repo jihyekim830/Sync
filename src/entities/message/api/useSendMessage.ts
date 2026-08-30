@@ -1,7 +1,9 @@
 import { useMutation, type UseMutationOptions, useQueryClient } from '@tanstack/react-query';
 
+import { getMessageChannel } from '@/entities/message/api/channel';
 import { messageKeys } from '@/entities/message/api/query-keys';
 import { sendMessage, uploadMessageImage } from '@/entities/message/api/service.client';
+import { toRawMessageWithUser } from '@/entities/message/model/mapper';
 import { type MessageWithUser } from '@/entities/message/model/schema';
 import {
   type MessagesInfiniteData,
@@ -128,6 +130,14 @@ export default function useSendMessage({ roomId, options }: UseSendMessageParams
 
       if (context.previewUrl) {
         URL.revokeObjectURL(context.previewUrl);
+      }
+
+      if (data) {
+        getMessageChannel(roomId).send({
+          type: 'broadcast',
+          event: 'INSERT',
+          payload: toRawMessageWithUser(data),
+        });
       }
 
       queryClient.setQueryData<MessagesInfiniteData>(messageKeys.list(roomId), (oldData) => {

@@ -3,7 +3,7 @@ import { CircleAlert, RotateCw, X } from 'lucide-react';
 import useResendFailedMessage from '@/entities/message/api/useResendFailedMessage';
 import { formatSentTime } from '@/entities/message/lib/format';
 import { type MessageWithUserAndStatus } from '@/entities/message/model/types';
-import useRemoveFailedMessage from '@/entities/message/model/useRemoveFailedMessage';
+import useMessageCacheActions from '@/entities/message/model/useMessageCacheActions';
 import { cn } from '@/shared/lib/utils';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
@@ -17,7 +17,7 @@ interface MessageBubbleProps {
 const DELETED_USER_NICKNAME = '탈퇴한 사용자';
 
 export default function MessageBubble({ message, isMyMessage, onImageLoad }: MessageBubbleProps) {
-  const removeFailedMessage = useRemoveFailedMessage({
+  const { removeMessage: removeFailedMessage } = useMessageCacheActions({
     roomId: message.roomId,
   });
   const { mutate: resendFailedMessage } = useResendFailedMessage({

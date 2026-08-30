@@ -1,68 +1,42 @@
-import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { type QueryClient } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { messageKeys } from '@/entities/message/api/query-keys';
 import { sendMessage, uploadMessageImage } from '@/entities/message/api/service.client';
 import useResendFailedMessage from '@/entities/message/api/useResendFailedMessage';
+import { toRawMessageWithUser } from '@/entities/message/model/mapper';
 import {
-  type MessagesInfiniteData,
-  type MessageWithUserAndStatus,
-} from '@/entities/message/model/types';
+  createMockMessage,
+  createMockMessagesInfiniteData,
+  MOCK_MESSAGE_ROOM_ID,
+} from '@/entities/message/model/mock';
+import { type MessagesInfiniteData } from '@/entities/message/model/types';
+import { createQueryWrapper, createTestQueryClient } from '@/shared/lib/test-utils';
+
+const { mockRealtimeChannel } = vi.hoisted(() => ({
+  mockRealtimeChannel: {
+    send: vi.fn(),
+  },
+}));
 
 vi.mock('@/entities/message/api/service.client', () => ({
   sendMessage: vi.fn(),
   uploadMessageImage: vi.fn(),
 }));
 
+vi.mock('@/shared/lib/supabase/client', () => ({
+  createBrowserClient: vi.fn(() => ({
+    channel: vi.fn(() => mockRealtimeChannel),
+  })),
+}));
+
 describe('useResendFailedMessage', () => {
-  const roomId = 'room-123';
   let queryClient: QueryClient;
-
-  const createWrapper = () => {
-    function Wrapper({ children }: { children: ReactNode }) {
-      return createElement(QueryClientProvider, { client: queryClient }, children);
-    }
-    return Wrapper;
-  };
-
-  const createMockMessage = (
-    overrides: Partial<MessageWithUserAndStatus> = {},
-  ): MessageWithUserAndStatus => ({
-    id: 'msg-failed-1',
-    roomId,
-    userId: 'user-a',
-    content: '메시지 내용',
-    type: 'TEXT',
-    createdAt: new Date(),
-    user: {
-      id: 'user-a',
-      nickname: '테스트유저',
-      profileImg: null,
-    },
-    ...overrides,
-  });
-
-  const createMockCache = (messages: MessageWithUserAndStatus[]): MessagesInfiniteData => ({
-    pages: [
-      {
-        messages,
-        nextCursor: null,
-        hasMore: false,
-      },
-    ],
-    pageParams: [undefined],
-  });
 
   beforeEach(() => {
     vi.clearAllMocks();
-    queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
+    queryClient = createTestQueryClient();
   });
 
   afterEach(() => {
@@ -70,15 +44,21 @@ describe('useResendFailedMessage', () => {
   });
 
   describe('텍스트 메시지 재전송', () => {
-    it('재전송 시작 시(onMutate) 캐시 메시지의 status를 SENDING으로 즉시 변경해야 한다', async () => {
+    it('재전송 시작 시(onMutate) 실패한 메시지의 상태를 SENDING으로 즉시 변경해야 한다', async () => {
       const failedMessage = createMockMessage({ id: 'msg-failed-text', status: 'FAILED' });
 
-      queryClient.setQueryData(messageKeys.list(roomId), createMockCache([failedMessage]));
+      queryClient.setQueryData(
+        messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        createMockMessagesInfiniteData([failedMessage]),
+      );
       vi.mocked(sendMessage).mockReturnValue(new Promise(() => {}));
 
-      const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
-      });
+      const { result } = renderHook(
+        () => useResendFailedMessage({ roomId: MOCK_MESSAGE_ROOM_ID }),
+        {
+          wrapper: createQueryWrapper(queryClient),
+        },
+      );
 
       result.current.mutate({
         messageId: failedMessage.id,
@@ -87,30 +67,38 @@ describe('useResendFailedMessage', () => {
       });
 
       await waitFor(() => {
-        const cache = queryClient.getQueryData<MessagesInfiniteData>(messageKeys.list(roomId));
+        const cache = queryClient.getQueryData<MessagesInfiniteData>(
+          messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        );
         expect(cache?.pages[0].messages[0].status).toBe('SENDING');
       });
     });
 
-    it('재전송 성공 시(onSuccess) 캐시 메시지를 서버 응답 데이터로 교체해야 한다', async () => {
+    it('재전송 성공 시(onSuccess) 실패한 메시지를 전송 완료된 메시지 데이터로 교체해야 한다', async () => {
       const failedMessage = createMockMessage({
         id: 'msg-failed-text',
         type: 'TEXT',
         content: '재전송 내용',
         status: 'FAILED',
       });
-      const serverMessage = createMockMessage({
+      const successMessage = createMockMessage({
         id: failedMessage.id,
         type: failedMessage.type,
         content: failedMessage.content,
       });
 
-      queryClient.setQueryData(messageKeys.list(roomId), createMockCache([failedMessage]));
-      vi.mocked(sendMessage).mockResolvedValue(serverMessage);
+      queryClient.setQueryData(
+        messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        createMockMessagesInfiniteData([failedMessage]),
+      );
+      vi.mocked(sendMessage).mockResolvedValue(successMessage);
 
-      const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
-      });
+      const { result } = renderHook(
+        () => useResendFailedMessage({ roomId: MOCK_MESSAGE_ROOM_ID }),
+        {
+          wrapper: createQueryWrapper(queryClient),
+        },
+      );
 
       result.current.mutate({
         messageId: failedMessage.id,
@@ -121,27 +109,35 @@ describe('useResendFailedMessage', () => {
       await waitFor(() => {
         expect(sendMessage).toHaveBeenCalledWith({
           id: failedMessage.id,
-          roomId,
+          roomId: MOCK_MESSAGE_ROOM_ID,
           type: 'TEXT',
           content: failedMessage.content,
         });
       });
 
       await waitFor(() => {
-        const cache = queryClient.getQueryData<MessagesInfiniteData>(messageKeys.list(roomId));
-        expect(cache?.pages[0].messages[0]).toEqual(serverMessage);
+        const cache = queryClient.getQueryData<MessagesInfiniteData>(
+          messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        );
+        expect(cache?.pages[0].messages[0]).toEqual(successMessage);
       });
     });
 
-    it('재전송 실패 시(onError) 캐시 메시지의 status를 FAILED로 다시 변경해야 한다', async () => {
+    it('재전송 실패 시(onError) 메시지 상태를 FAILED로 다시 변경해야 한다', async () => {
       const failedMessage = createMockMessage({ id: 'msg-failed-text', status: 'FAILED' });
 
-      queryClient.setQueryData(messageKeys.list(roomId), createMockCache([failedMessage]));
+      queryClient.setQueryData(
+        messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        createMockMessagesInfiniteData([failedMessage]),
+      );
       vi.mocked(sendMessage).mockRejectedValue(new Error('재전송 실패'));
 
-      const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
-      });
+      const { result } = renderHook(
+        () => useResendFailedMessage({ roomId: MOCK_MESSAGE_ROOM_ID }),
+        {
+          wrapper: createQueryWrapper(queryClient),
+        },
+      );
 
       result.current.mutate({
         messageId: failedMessage.id,
@@ -150,7 +146,9 @@ describe('useResendFailedMessage', () => {
       });
 
       await waitFor(() => {
-        const cache = queryClient.getQueryData<MessagesInfiniteData>(messageKeys.list(roomId));
+        const cache = queryClient.getQueryData<MessagesInfiniteData>(
+          messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        );
         expect(cache?.pages[0].messages[0].status).toBe('FAILED');
       });
     });
@@ -167,13 +165,16 @@ describe('useResendFailedMessage', () => {
         status: 'FAILED',
       });
 
-      const serverMessage = createMockMessage({
+      const successMessage = createMockMessage({
         id: failedImageMessage.id,
         type: 'IMAGE',
         content: 'https://example.com/uploaded-image.png',
       });
 
-      queryClient.setQueryData(messageKeys.list(roomId), createMockCache([failedImageMessage]));
+      queryClient.setQueryData(
+        messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        createMockMessagesInfiniteData([failedImageMessage]),
+      );
 
       const mockBlob = new Blob(['image-binary'], { type: 'image/webp' });
       vi.spyOn(global, 'fetch').mockResolvedValue({
@@ -184,11 +185,14 @@ describe('useResendFailedMessage', () => {
         imageUrl: 'https://example.com/uploaded-image.png',
         storagePath: 'rooms/room-123/resend-image.webp',
       });
-      vi.mocked(sendMessage).mockResolvedValue(serverMessage);
+      vi.mocked(sendMessage).mockResolvedValue(successMessage);
 
-      const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
-      });
+      const { result } = renderHook(
+        () => useResendFailedMessage({ roomId: MOCK_MESSAGE_ROOM_ID }),
+        {
+          wrapper: createQueryWrapper(queryClient),
+        },
+      );
 
       result.current.mutate({
         messageId: failedImageMessage.id,
@@ -200,7 +204,7 @@ describe('useResendFailedMessage', () => {
         expect(uploadMessageImage).toHaveBeenCalledTimes(1);
         expect(sendMessage).toHaveBeenCalledWith({
           id: failedImageMessage.id,
-          roomId,
+          roomId: MOCK_MESSAGE_ROOM_ID,
           type: 'IMAGE',
           content: 'https://example.com/uploaded-image.png',
         });
@@ -222,18 +226,24 @@ describe('useResendFailedMessage', () => {
         status: 'FAILED',
       });
 
-      const serverMessage = createMockMessage({
+      const successMessage = createMockMessage({
         id: failedImageMessage.id,
         type: 'IMAGE',
         content: remoteUrl,
       });
 
-      queryClient.setQueryData(messageKeys.list(roomId), createMockCache([failedImageMessage]));
-      vi.mocked(sendMessage).mockResolvedValue(serverMessage);
+      queryClient.setQueryData(
+        messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        createMockMessagesInfiniteData([failedImageMessage]),
+      );
+      vi.mocked(sendMessage).mockResolvedValue(successMessage);
 
-      const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
-      });
+      const { result } = renderHook(
+        () => useResendFailedMessage({ roomId: MOCK_MESSAGE_ROOM_ID }),
+        {
+          wrapper: createQueryWrapper(queryClient),
+        },
+      );
 
       result.current.mutate({
         messageId: failedImageMessage.id,
@@ -245,14 +255,14 @@ describe('useResendFailedMessage', () => {
         expect(uploadMessageImage).not.toHaveBeenCalled();
         expect(sendMessage).toHaveBeenCalledWith({
           id: failedImageMessage.id,
-          roomId,
+          roomId: MOCK_MESSAGE_ROOM_ID,
           type: 'IMAGE',
           content: remoteUrl,
         });
       });
     });
 
-    it('이미지 업로드 실패 시 캐시 메시지의 상태가 FAILED로 다시 변경되어야 한다', async () => {
+    it('이미지 업로드 실패 시 메시지 상태가 FAILED로 다시 변경되어야 한다', async () => {
       const blobUrl = 'blob:http://localhost:3000/retry-blob-id';
       const failedImageMessage = createMockMessage({
         id: 'msg-failed-image',
@@ -261,7 +271,10 @@ describe('useResendFailedMessage', () => {
         status: 'FAILED',
       });
 
-      queryClient.setQueryData(messageKeys.list(roomId), createMockCache([failedImageMessage]));
+      queryClient.setQueryData(
+        messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        createMockMessagesInfiniteData([failedImageMessage]),
+      );
 
       const mockBlob = new Blob(['image-binary'], { type: 'image/webp' });
       vi.spyOn(global, 'fetch').mockResolvedValue({
@@ -270,9 +283,12 @@ describe('useResendFailedMessage', () => {
 
       vi.mocked(uploadMessageImage).mockRejectedValue(new Error('업로드 실패'));
 
-      const { result } = renderHook(() => useResendFailedMessage({ roomId }), {
-        wrapper: createWrapper(),
-      });
+      const { result } = renderHook(
+        () => useResendFailedMessage({ roomId: MOCK_MESSAGE_ROOM_ID }),
+        {
+          wrapper: createQueryWrapper(queryClient),
+        },
+      );
 
       result.current.mutate({
         messageId: failedImageMessage.id,
@@ -281,8 +297,51 @@ describe('useResendFailedMessage', () => {
       });
 
       await waitFor(() => {
-        const cache = queryClient.getQueryData<MessagesInfiniteData>(messageKeys.list(roomId));
+        const cache = queryClient.getQueryData<MessagesInfiniteData>(
+          messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        );
         expect(cache?.pages[0].messages[0].status).toBe('FAILED');
+      });
+    });
+
+    it('재전송 성공 시(onSuccess) 새 메시지를 브로드캐스트해야 한다', async () => {
+      const failedImageMessage = createMockMessage({
+        id: 'msg-broadcast-image',
+        type: 'IMAGE',
+        content: 'https://example.com/failed-image.png',
+        status: 'FAILED',
+      });
+      const successMessage = createMockMessage({
+        id: failedImageMessage.id,
+        type: 'IMAGE',
+        content: 'https://example.com/resend-image.png',
+      });
+      vi.mocked(sendMessage).mockResolvedValue(successMessage);
+
+      queryClient.setQueryData(
+        messageKeys.list(MOCK_MESSAGE_ROOM_ID),
+        createMockMessagesInfiniteData([failedImageMessage]),
+      );
+
+      const { result } = renderHook(
+        () => useResendFailedMessage({ roomId: MOCK_MESSAGE_ROOM_ID }),
+        {
+          wrapper: createQueryWrapper(queryClient),
+        },
+      );
+
+      result.current.mutate({
+        messageId: failedImageMessage.id,
+        type: failedImageMessage.type,
+        content: failedImageMessage.content,
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      expect(mockRealtimeChannel.send).toHaveBeenCalledWith({
+        type: 'broadcast',
+        event: 'INSERT',
+        payload: toRawMessageWithUser(successMessage),
       });
     });
   });

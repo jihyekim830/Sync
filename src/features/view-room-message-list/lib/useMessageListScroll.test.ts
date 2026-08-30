@@ -1,25 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 
+import { createMockMessage } from '@/entities/message/model/mock';
 import { type MessageWithUserAndStatus } from '@/entities/message/model/types';
 import useMessageListScroll from '@/features/view-room-message-list/lib/useMessageListScroll';
-
-const createMockMessage = (
-  overrides: Partial<MessageWithUserAndStatus> = {},
-): MessageWithUserAndStatus => ({
-  id: 'msg-1',
-  roomId: 'room-1',
-  userId: 'user-a',
-  content: '안녕하세요',
-  type: 'TEXT',
-  createdAt: new Date('2026-06-28T09:00:00+09:00'),
-  user: {
-    id: 'user-a',
-    nickname: '민서',
-    profileImg: null,
-  },
-  ...overrides,
-});
 
 const MOCK_CLIENT_HEIGHT = 500;
 const MOCK_SCROLL_HEIGHT = 1000;
