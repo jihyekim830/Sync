@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { getMessageChannel } from '@/entities/message/api/channel';
 import { messageKeys } from '@/entities/message/api/query-keys';
 import { MessageWithUserSchema } from '@/entities/message/model/schema';
 import useMessageCacheActions from '@/entities/message/model/useMessageCacheActions';
@@ -15,10 +16,7 @@ export function useMessageSubscription({ roomId }: UseMessageSubscriptionParams)
   const { addMessage } = useMessageCacheActions({ roomId });
 
   useEffect(() => {
-    const supabase = createBrowserClient();
-    const channel = supabase.channel(`room:${roomId}:messages`, {
-      config: { private: true },
-    });
+    const channel = getMessageChannel(roomId);
 
     channel
       .on('broadcast', { event: 'INSERT' }, ({ payload }) => {
@@ -34,7 +32,7 @@ export function useMessageSubscription({ roomId }: UseMessageSubscriptionParams)
       });
 
     return () => {
-      supabase.removeChannel(channel);
+      createBrowserClient().removeChannel(channel);
     };
   }, [addMessage, queryClient, roomId]);
 }

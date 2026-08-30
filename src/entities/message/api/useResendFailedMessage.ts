@@ -1,7 +1,9 @@
 import { useMutation, type UseMutationOptions, useQueryClient } from '@tanstack/react-query';
 
+import { getMessageChannel } from '@/entities/message/api/channel';
 import { messageKeys } from '@/entities/message/api/query-keys';
 import { sendMessage, uploadMessageImage } from '@/entities/message/api/service.client';
+import { toRawMessageWithUser } from '@/entities/message/model/mapper';
 import { type MessageType, type MessageWithUser } from '@/entities/message/model/schema';
 import { type MessagesInfiniteData } from '@/entities/message/model/types';
 import { type AppError } from '@/shared/model/error';
@@ -77,6 +79,14 @@ export default function useResendFailedMessage({ roomId, options }: UseResendFai
     onSuccess: (data, { messageId, type, content }) => {
       if (type === 'IMAGE' && content.startsWith('blob:')) {
         URL.revokeObjectURL(content);
+      }
+
+      if (data) {
+        getMessageChannel(roomId).send({
+          type: 'broadcast',
+          event: 'INSERT',
+          payload: toRawMessageWithUser(data),
+        });
       }
 
       queryClient.setQueryData<MessagesInfiniteData>(messageKeys.list(roomId), (oldData) => {
