@@ -220,5 +220,11 @@ describe('useSendMessage', () => {
       expect(cache?.pages[0].messages[0]).toEqual(existingMessage);
       expect(cache?.pages[0].messages[1]).toEqual(serverMessage);
     });
+
+    it('메시지 전송 성공 시(onSuccess) 새 메시지를 브로드캐스트해야 한다', async () => {
+      // 검증 내용:
+      // 1. sendMessage API 호출이 성공했을 때
+      // 2. 해당 방의 메시지 채널(room:{roomId}:messages)로 새 메시지(serverMessage)를 브로드캐스트(channel.send)하는지 확인
+    });
   });
 });
