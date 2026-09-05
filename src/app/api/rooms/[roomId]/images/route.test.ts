@@ -125,7 +125,7 @@ describe('POST /api/rooms/[roomId]/images', () => {
 
     expect(response.status).toBe(400);
     const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
+    expect(body.error.code).toBe(ERROR_CODES.MESSAGE.IMAGE_INVALID);
   });
 
   it('image 필드가 없으면 400을 반환해야 한다', async () => {
@@ -147,7 +147,7 @@ describe('POST /api/rooms/[roomId]/images', () => {
 
     expect(response.status).toBe(400);
     const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
+    expect(body.error.code).toBe(ERROR_CODES.MESSAGE.IMAGE_INVALID);
   });
 
   it('빈 이미지 파일이면 400을 반환해야 한다', async () => {
@@ -170,7 +170,7 @@ describe('POST /api/rooms/[roomId]/images', () => {
 
     expect(response.status).toBe(400);
     const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
+    expect(body.error.code).toBe(ERROR_CODES.MESSAGE.IMAGE_INVALID);
   });
 
   it('지원하지 않는 이미지 형식이면 400을 반환해야 한다', async () => {
@@ -195,7 +195,7 @@ describe('POST /api/rooms/[roomId]/images', () => {
 
     expect(response.status).toBe(400);
     const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
+    expect(body.error.code).toBe(ERROR_CODES.MESSAGE.IMAGE_INVALID);
   });
 
   it('성공 시 201과 imageUrl을 반환해야 한다', async () => {
@@ -293,7 +293,7 @@ describe('POST /api/rooms/[roomId]/images', () => {
 
     expect(response.status).toBe(400);
     const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
+    expect(body.error.code).toBe(ERROR_CODES.MESSAGE.IMAGE_INVALID);
   });
 
   it('formData 파싱이 실패하면 400을 반환해야 한다', async () => {
@@ -316,6 +316,6 @@ describe('POST /api/rooms/[roomId]/images', () => {
 
     expect(response.status).toBe(400);
     const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.INVALID_INPUT);
+    expect(body.error.code).toBe(ERROR_CODES.MESSAGE.IMAGE_INVALID);
   });
 });

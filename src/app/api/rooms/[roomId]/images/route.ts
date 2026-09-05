@@ -74,7 +74,7 @@ export async function POST(
     return NextResponse.json<ApiErrorResponse>(
       {
         error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          code: ERROR_CODES.MESSAGE.IMAGE_INVALID,
           message: '유효하지 않은 요청 형식입니다.',
         },
       },
@@ -88,7 +88,7 @@ export async function POST(
     return NextResponse.json<ApiErrorResponse>(
       {
         error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          code: ERROR_CODES.MESSAGE.IMAGE_INVALID,
           message: '이미지 파일이 업로드되지 않았거나 올바른 파일 형식이 아닙니다.',
         },
       },
@@ -102,7 +102,7 @@ export async function POST(
     return NextResponse.json<ApiErrorResponse>(
       {
         error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          code: ERROR_CODES.MESSAGE.IMAGE_INVALID,
           message: '지원하지 않는 이미지 형식이거나 크기가 5MB를 초과했습니다.',
         },
       },

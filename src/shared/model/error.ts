@@ -11,12 +11,13 @@ export const MESSAGE_ERRORS = {
   ID_CONFLICT: 'MESSAGE_ID_CONFLICT',
   ID_INVALID: 'MESSAGE_ID_INVALID',
   CONTENT_INVALID: 'MESSAGE_CONTENT_INVALID',
+  IMAGE_INVALID: 'MESSAGE_IMAGE_INVALID',
 } as const;
 
 export const SYSTEM_ERRORS = {
+  INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
   DATABASE_ERROR: 'DATABASE_ERROR',
   ZOD_VALIDATION_ERROR: 'ZOD_VALIDATION_ERROR',
-  INVALID_INPUT: 'INVALID_INPUT',
 } as const;
 
 export const ERROR_CODES = {
@@ -44,6 +45,11 @@ export interface DbError {
   message: string;
   details?: string;
 }
+
+export const INTERNAL_SERVER_ERROR = {
+  code: ERROR_CODES.SYSTEM.INTERNAL_SERVER_ERROR,
+  message: '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+} as const;
 
 export const ZOD_VALIDATION_ERROR = {
   code: ERROR_CODES.SYSTEM.ZOD_VALIDATION_ERROR,
