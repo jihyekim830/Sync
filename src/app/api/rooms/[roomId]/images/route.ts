@@ -48,7 +48,11 @@ export async function POST(
   });
 
   if (membershipError) {
-    console.error('[DB Error in membership check]:', membershipError.message);
+    console.error('[DB Error in membership check]:', {
+      roomId,
+      userId: user.id,
+      error: membershipError,
+    });
 
     return NextResponse.json<ApiErrorResponse>(
       {
@@ -116,7 +120,14 @@ export async function POST(
   });
 
   if (uploadError) {
-    console.error('[Storage Error in Route Handler]:', uploadError.message);
+    console.error('[Storage Error in image upload]:', {
+      roomId,
+      userId: user.id,
+      uploadPath,
+      contentType: image.type,
+      size: image.size,
+      error: uploadError,
+    });
 
     return NextResponse.json<ApiErrorResponse>(
       {
