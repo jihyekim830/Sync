@@ -1,5 +1,6 @@
 export const AUTH_ERRORS = {
   UNAUTHORIZED: 'AUTH_UNAUTHORIZED',
+  SESSION_EXPIRED: 'AUTH_SESSION_EXPIRED',
 } as const;
 
 export const ROOM_ERRORS = {
@@ -59,6 +60,11 @@ export const ZOD_VALIDATION_ERROR = {
 export const AUTH_UNAUTHORIZED_ERROR = {
   code: ERROR_CODES.AUTH.UNAUTHORIZED,
   message: '로그인이 필요합니다.',
+} as const;
+
+export const AUTH_SESSION_EXPIRED_ERROR = {
+  code: ERROR_CODES.AUTH.SESSION_EXPIRED,
+  message: '세션이 만료되었습니다. 다시 로그인해 주세요.',
 } as const;
 
 export const MESSAGE_ID_CONFLICT_ERROR = {
