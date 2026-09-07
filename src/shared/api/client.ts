@@ -1,6 +1,8 @@
 import { type ApiErrorResponse, AppError } from '@/shared/model/error';
 
-async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+let inFlightRefreshPromise: Promise<Response> | null = null;
+
+async function request<T>(url: string, options: RequestInit = {}, retried = false): Promise<T> {
   const mergedOptions: RequestInit = {
     cache: 'no-store',
     ...options,
@@ -12,6 +14,27 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 
   const response = await fetch(url, mergedOptions);
   const body = await response.json();
+
+  if (response.status === 401 && !retried) {
+    try {
+      if (!inFlightRefreshPromise) {
+        inFlightRefreshPromise = fetch('/api/auth/refresh', { method: 'POST' });
+      }
+
+      const refreshResponse = await inFlightRefreshPromise;
+      if (refreshResponse.ok) {
+        return request<T>(url, mergedOptions, true);
+      }
+    } catch {
+      // 토큰 갱신 실패 시 하단의 에러 처리 로직 동일하게 적용
+    } finally {
+      inFlightRefreshPromise = null;
+    }
+  }
+
+  if (response.status === 401 && typeof window !== 'undefined') {
+    window.location.href = '/login';
+  }
 
   if (!response.ok) {
     const errorBody = body as ApiErrorResponse;
