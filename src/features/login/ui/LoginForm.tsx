@@ -4,23 +4,14 @@ import { LogIn } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 
-import { type ActionState, createInitialActionState } from '@/shared/model/action';
+import loginAction from '@/features/login/api/loginAction';
+import { createInitialActionState } from '@/shared/model/action';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 
-// TODO: 로그인 기능 구현 후 실제 action으로 변경
-type LoginActionState = ActionState<null>;
-
-async function loginUiAction(
-  _previousState: LoginActionState,
-  _formData: FormData,
-): Promise<LoginActionState> {
-  return createInitialActionState<null>();
-}
-
 export default function LoginForm() {
   const [state, formAction, isPending] = useActionState(
-    loginUiAction,
+    loginAction,
     createInitialActionState<null>(),
   );
   const [email, setEmail] = useState('');
