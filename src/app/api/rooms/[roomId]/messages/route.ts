@@ -79,7 +79,11 @@ export async function GET(
   });
 
   if (membershipError) {
-    console.error('[DB Error in membership check]:', membershipError.message);
+    console.error('[DB Error in membership check]:', {
+      roomId,
+      userId: user.id,
+      error: membershipError,
+    });
     return NextResponse.json<ApiErrorResponse>(
       {
         error: {
@@ -107,7 +111,12 @@ export async function GET(
   });
 
   if (error || !data) {
-    console.error('[DB Error in Route Handler]:', error?.message);
+    console.error('[DB Error in fetching messages]:', {
+      roomId,
+      userId: user.id,
+      cursor,
+      error: error ?? 'Query returned null data without error',
+    });
     return NextResponse.json<ApiErrorResponse>(
       {
         error: {
@@ -159,7 +168,11 @@ export async function POST(
   });
 
   if (membershipError) {
-    console.error('[DB Error in membership check]:', membershipError.message);
+    console.error('[DB Error in membership check]:', {
+      roomId,
+      userId: user.id,
+      error: membershipError,
+    });
 
     return NextResponse.json<ApiErrorResponse>(
       {
@@ -247,7 +260,12 @@ export async function POST(
     });
 
     if (existingMessageError) {
-      console.error('[DB Error while resolving duplicate message]:', existingMessageError.message);
+      console.error('[DB Error while resolving duplicate message]:', {
+        messageId: id,
+        roomId,
+        userId: user.id,
+        error: existingMessageError,
+      });
 
       return NextResponse.json<ApiErrorResponse>(
         {
@@ -271,12 +289,19 @@ export async function POST(
   }
 
   if (error || !data) {
-    console.error('[DB Error in Route Handler]:', error?.message);
-
     const code =
       error?.code === ERROR_CODES.SYSTEM.ZOD_VALIDATION_ERROR
         ? ERROR_CODES.SYSTEM.ZOD_VALIDATION_ERROR
         : ERROR_CODES.SYSTEM.DATABASE_ERROR;
+
+    console.error('[DB Error in sending message]:', {
+      messageId: id,
+      roomId,
+      userId: user.id,
+      type,
+      code,
+      error: error ?? 'Insert returned null data without error',
+    });
 
     return NextResponse.json<ApiErrorResponse>(
       {

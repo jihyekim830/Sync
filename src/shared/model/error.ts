@@ -1,5 +1,6 @@
 export const AUTH_ERRORS = {
   UNAUTHORIZED: 'AUTH_UNAUTHORIZED',
+  SESSION_EXPIRED: 'AUTH_SESSION_EXPIRED',
 } as const;
 
 export const ROOM_ERRORS = {
@@ -11,12 +12,13 @@ export const MESSAGE_ERRORS = {
   ID_CONFLICT: 'MESSAGE_ID_CONFLICT',
   ID_INVALID: 'MESSAGE_ID_INVALID',
   CONTENT_INVALID: 'MESSAGE_CONTENT_INVALID',
+  IMAGE_INVALID: 'MESSAGE_IMAGE_INVALID',
 } as const;
 
 export const SYSTEM_ERRORS = {
+  INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
   DATABASE_ERROR: 'DATABASE_ERROR',
   ZOD_VALIDATION_ERROR: 'ZOD_VALIDATION_ERROR',
-  INVALID_INPUT: 'INVALID_INPUT',
 } as const;
 
 export const ERROR_CODES = {
@@ -45,6 +47,11 @@ export interface DbError {
   details?: string;
 }
 
+export const INTERNAL_SERVER_ERROR = {
+  code: ERROR_CODES.SYSTEM.INTERNAL_SERVER_ERROR,
+  message: '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+} as const;
+
 export const ZOD_VALIDATION_ERROR = {
   code: ERROR_CODES.SYSTEM.ZOD_VALIDATION_ERROR,
   message: 'DB 응답 데이터가 정의된 규격과 다릅니다.',
@@ -53,6 +60,11 @@ export const ZOD_VALIDATION_ERROR = {
 export const AUTH_UNAUTHORIZED_ERROR = {
   code: ERROR_CODES.AUTH.UNAUTHORIZED,
   message: '로그인이 필요합니다.',
+} as const;
+
+export const AUTH_SESSION_EXPIRED_ERROR = {
+  code: ERROR_CODES.AUTH.SESSION_EXPIRED,
+  message: '세션이 만료되었습니다. 다시 로그인해 주세요.',
 } as const;
 
 export const MESSAGE_ID_CONFLICT_ERROR = {

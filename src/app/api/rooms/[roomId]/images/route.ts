@@ -48,7 +48,11 @@ export async function POST(
   });
 
   if (membershipError) {
-    console.error('[DB Error in membership check]:', membershipError.message);
+    console.error('[DB Error in membership check]:', {
+      roomId,
+      userId: user.id,
+      error: membershipError,
+    });
 
     return NextResponse.json<ApiErrorResponse>(
       {
@@ -74,7 +78,7 @@ export async function POST(
     return NextResponse.json<ApiErrorResponse>(
       {
         error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          code: ERROR_CODES.MESSAGE.IMAGE_INVALID,
           message: '유효하지 않은 요청 형식입니다.',
         },
       },
@@ -88,7 +92,7 @@ export async function POST(
     return NextResponse.json<ApiErrorResponse>(
       {
         error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          code: ERROR_CODES.MESSAGE.IMAGE_INVALID,
           message: '이미지 파일이 업로드되지 않았거나 올바른 파일 형식이 아닙니다.',
         },
       },
@@ -102,7 +106,7 @@ export async function POST(
     return NextResponse.json<ApiErrorResponse>(
       {
         error: {
-          code: ERROR_CODES.SYSTEM.INVALID_INPUT,
+          code: ERROR_CODES.MESSAGE.IMAGE_INVALID,
           message: '지원하지 않는 이미지 형식이거나 크기가 5MB를 초과했습니다.',
         },
       },
@@ -116,7 +120,14 @@ export async function POST(
   });
 
   if (uploadError) {
-    console.error('[Storage Error in Route Handler]:', uploadError.message);
+    console.error('[Storage Error in image upload]:', {
+      roomId,
+      userId: user.id,
+      uploadPath,
+      contentType: image.type,
+      size: image.size,
+      error: uploadError,
+    });
 
     return NextResponse.json<ApiErrorResponse>(
       {
