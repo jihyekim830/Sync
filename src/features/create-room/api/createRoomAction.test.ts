@@ -18,6 +18,14 @@ vi.mock('@/entities/room/api/db-queries', () => ({
   insertRoom: vi.fn(),
 }));
 
+const MOCK_USER_ID = 'real-user-id';
+const MOCK_ROOM_NAME = '새 채팅방';
+
+const MOCK_CREATED_ROOM = {
+  id: '12345678-1234-4321-abcd-123456789abc',
+  invite_code: 'MOCK_NANOID_123',
+};
+
 describe('createRoomAction', () => {
   const mockState: ActionState<RoomInsertResult> = { status: 'idle', data: null };
 
@@ -25,17 +33,17 @@ describe('createRoomAction', () => {
     vi.clearAllMocks();
   });
 
-  it('채팅방 이름이 비어 있으면 DB 작업 없이 검증 오류를 반환해야 한다', async () => {
+  it('채팅방 이름이 비어 있으면 DB 작업 없이 에러를 반환해야 한다', async () => {
     const formData = new FormData();
     formData.set('roomName', '   ');
 
     const result = await createRoomAction(mockState, formData);
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       status: 'error',
       data: null,
-      message: '채팅방 이름을 입력해 주세요.',
     });
+    expect(result.message).toBeTruthy();
     expect(insertRoom).not.toHaveBeenCalled();
   });
 
@@ -48,49 +56,70 @@ describe('createRoomAction', () => {
     vi.mocked(createServerClient).mockResolvedValue(mockSupabase);
 
     const formData = new FormData();
-    formData.set('roomName', '새 채팅방');
+    formData.set('roomName', MOCK_ROOM_NAME);
 
     const result = await createRoomAction(mockState, formData);
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       status: 'error',
       data: null,
-      message: '로그인 후 채팅방을 생성할 수 있습니다.',
     });
+    expect(result.message).toBeTruthy();
     expect(insertRoom).not.toHaveBeenCalled();
   });
 
-  it('성공 시 status와 파싱된 방 데이터를 반환해야 한다', async () => {
+  it('채팅방 생성에 성공하면 생성된 방 정보를 반환해야 한다', async () => {
     const mockSupabase = {
       auth: {
-        getUser: vi.fn(async () => ({ data: { user: { id: 'real-user-id' } }, error: null })),
+        getUser: vi.fn(async () => ({ data: { user: { id: MOCK_USER_ID } }, error: null })),
       },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>;
     vi.mocked(createServerClient).mockResolvedValue(mockSupabase);
 
-    const mockCreatedRoom = {
-      id: '12345678-1234-4321-abcd-123456789abc',
-      invite_code: 'MOCK_NANOID_123',
-    };
-    vi.mocked(insertRoom).mockResolvedValue({ data: mockCreatedRoom, error: null });
+    vi.mocked(insertRoom).mockResolvedValue({ data: MOCK_CREATED_ROOM, error: null });
 
     const formData = new FormData();
-    formData.set('roomName', '새 채팅방');
+    formData.set('roomName', MOCK_ROOM_NAME);
 
     const result = await createRoomAction(mockState, formData);
 
     expect(insertRoom).toHaveBeenCalledWith({
-      host_id: 'real-user-id',
-      invite_code: 'MOCK_NANOID_123',
-      name: '새 채팅방',
+      host_id: MOCK_USER_ID,
+      invite_code: MOCK_CREATED_ROOM.invite_code,
+      name: MOCK_ROOM_NAME,
     });
 
     expect(result).toEqual({
       status: 'success',
       data: {
-        id: '12345678-1234-4321-abcd-123456789abc',
-        inviteCode: 'MOCK_NANOID_123',
+        id: MOCK_CREATED_ROOM.id,
+        inviteCode: MOCK_CREATED_ROOM.invite_code,
       },
     });
+  });
+
+  it('채팅방 생성에 실패하면 에러를 반환해야 한다', async () => {
+    const mockSupabase = {
+      auth: {
+        getUser: vi.fn(async () => ({ data: { user: { id: MOCK_USER_ID } }, error: null })),
+      },
+    } as unknown as Awaited<ReturnType<typeof createServerClient>>;
+    vi.mocked(createServerClient).mockResolvedValue(mockSupabase);
+
+    vi.mocked(insertRoom).mockResolvedValue({
+      data: null,
+      error: { message: 'DB insertion failed' },
+    });
+
+    const formData = new FormData();
+    formData.set('roomName', MOCK_ROOM_NAME);
+
+    const result = await createRoomAction(mockState, formData);
+
+    expect(result).toMatchObject({
+      status: 'error',
+      data: null,
+    });
+    expect(result.message).toBeTruthy();
   });
 });

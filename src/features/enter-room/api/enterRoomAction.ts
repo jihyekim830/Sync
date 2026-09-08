@@ -3,7 +3,6 @@
 import { selectRoomByInviteCode } from '@/entities/room/api/db-queries';
 import { type RoomEnterResult, RoomEnterResultSchema } from '@/entities/room/model/schema';
 import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/db-queries';
-import { RoomMemberSelectCountResultSchema } from '@/entities/room-member/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';
 
@@ -31,36 +30,51 @@ export default async function enterRoomAction(
   if (!user) return { status: 'error', data: null, message: ERROR_MESSAGE.login };
 
   const { data: room, error: roomError } = await selectRoomByInviteCode(inviteCode);
-  if (!room || roomError)
+  if (!room || roomError) {
+    if (roomError) {
+      console.error('[DB Error in room lookup by invite code]:', {
+        inviteCode,
+        error: roomError,
+      });
+    }
     return { status: 'error', data: null, message: ERROR_MESSAGE.invalid_invite_code };
+  }
 
   if (room.status === 'COMPLETED')
     return { status: 'error', data: null, message: ERROR_MESSAGE.completed_room };
 
   const { data: memberCount, error: memberCountError } = await selectRoomMemberCount(room.id);
-  if (!memberCount || memberCountError)
+  if (!memberCount || memberCountError) {
+    console.error('[DB Error in room capacity exceed check]:', {
+      roomId: room.id,
+      error: memberCountError,
+    });
     return {
       status: 'error',
       data: null,
-      message: memberCountError?.message ?? ERROR_MESSAGE.room_members_count_failure,
+      message: ERROR_MESSAGE.room_members_count_failure,
     };
+  }
 
-  const parsedMemberCount = RoomMemberSelectCountResultSchema.safeParse(memberCount);
-  if (!parsedMemberCount.success)
-    return { status: 'error', data: null, message: ERROR_MESSAGE.room_members_count_failure };
-  if (parsedMemberCount.data.count >= room.max_user)
+  if ((memberCount.count ?? 0) >= room.max_user)
     return { status: 'error', data: null, message: ERROR_MESSAGE.room_full };
 
   const { data: roomMember, error: roomMemberError } = await upsertRoomMember({
     room_id: room.id,
     user_id: user.id,
   });
-  if (!roomMember || roomMemberError)
+  if (!roomMember || roomMemberError) {
+    console.error('[DB Error in joining room]:', {
+      roomId: room.id,
+      userId: user.id,
+      error: roomMemberError,
+    });
     return {
       status: 'error',
       data: null,
-      message: roomMemberError?.message ?? ERROR_MESSAGE.room_join_failure,
+      message: ERROR_MESSAGE.room_join_failure,
     };
+  }
 
   return {
     status: 'success',

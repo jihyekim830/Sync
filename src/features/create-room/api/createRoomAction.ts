@@ -31,12 +31,18 @@ export default async function createRoomAction(
     invite_code: nanoid(),
     name: roomName,
   });
-  if (!createdRoom || error)
+  if (!createdRoom || error) {
+    console.error('[DB Error in creating room]:', {
+      hostId: user.id,
+      roomName,
+      error,
+    });
     return {
       status: 'error',
       data: null,
-      message: error?.message ?? ERROR_MESSAGE.room_create_failure,
+      message: ERROR_MESSAGE.room_create_failure,
     };
+  }
 
   return {
     status: 'success',

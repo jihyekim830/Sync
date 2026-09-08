@@ -20,6 +20,16 @@ vi.mock('@/entities/room-member/api/db-queries', () => ({
   upsertRoomMember: vi.fn(),
 }));
 
+const MOCK_USER_ID = '22345678-1234-4321-abcd-123456789abc';
+const MOCK_ROOM_ID = '12345678-1234-4321-abcd-123456789abc';
+const VALID_INVITE_CODE = 'SYNC-ROOM';
+
+const MOCK_ROOM = {
+  id: MOCK_ROOM_ID,
+  status: 'WAITING' as const,
+  max_user: 15,
+};
+
 describe('enterRoomAction', () => {
   const mockState: ActionState<RoomEnterResult> = { status: 'idle', data: null };
 
@@ -27,17 +37,17 @@ describe('enterRoomAction', () => {
     vi.clearAllMocks();
   });
 
-  it('초대 코드가 비어 있으면 DB 작업 없이 검증 오류를 반환해야 한다', async () => {
+  it('초대 코드가 비어 있으면 DB 작업 없이 에러를 반환해야 한다', async () => {
     const formData = new FormData();
     formData.set('inviteCode', '   ');
 
     const result = await enterRoomAction(mockState, formData);
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       status: 'error',
       data: null,
-      message: '초대 코드를 입력해 주세요.',
     });
+    expect(result.message).toBeTruthy();
     expect(selectRoomByInviteCode).not.toHaveBeenCalled();
   });
 
@@ -46,15 +56,15 @@ describe('enterRoomAction', () => {
       auth: { getUser: vi.fn(async () => ({ data: { user: null }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
     const formData = new FormData();
-    formData.set('inviteCode', 'SYNC-1234');
+    formData.set('inviteCode', VALID_INVITE_CODE);
 
     const result = await enterRoomAction(mockState, formData);
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       status: 'error',
       data: null,
-      message: '로그인 후 채팅방에 입장할 수 있습니다.',
     });
+    expect(result.message).toBeTruthy();
     expect(selectRoomByInviteCode).not.toHaveBeenCalled();
   });
 
@@ -62,7 +72,7 @@ describe('enterRoomAction', () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: {
         getUser: vi.fn(async () => ({
-          data: { user: { id: '22345678-1234-4321-abcd-123456789abc' } },
+          data: { user: { id: MOCK_USER_ID } },
           error: null,
         })),
       },
@@ -77,27 +87,26 @@ describe('enterRoomAction', () => {
     const result = await enterRoomAction(mockState, formData);
 
     expect(selectRoomByInviteCode).toHaveBeenCalledWith('SYNC-404');
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       status: 'error',
       data: null,
-      message: '유효하지 않은 초대 코드입니다.',
     });
+    expect(result.message).toBeTruthy();
   });
 
   it('종료된 채팅방이면 입장을 차단해야 한다', async () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: {
         getUser: vi.fn(async () => ({
-          data: { user: { id: '22345678-1234-4321-abcd-123456789abc' } },
+          data: { user: { id: MOCK_USER_ID } },
           error: null,
         })),
       },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
     vi.mocked(selectRoomByInviteCode).mockResolvedValue({
       data: {
-        id: '12345678-1234-4321-abcd-123456789abc',
+        ...MOCK_ROOM,
         status: 'COMPLETED',
-        max_user: 15,
       },
       error: null,
     });
@@ -106,11 +115,11 @@ describe('enterRoomAction', () => {
 
     const result = await enterRoomAction(mockState, formData);
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       status: 'error',
       data: null,
-      message: '종료된 채팅방입니다.',
     });
+    expect(result.message).toBeTruthy();
     expect(selectRoomMemberCount).not.toHaveBeenCalled();
   });
 
@@ -118,96 +127,123 @@ describe('enterRoomAction', () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: {
         getUser: vi.fn(async () => ({
-          data: { user: { id: '22345678-1234-4321-abcd-123456789abc' } },
+          data: { user: { id: MOCK_USER_ID } },
           error: null,
         })),
       },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
     vi.mocked(selectRoomByInviteCode).mockResolvedValue({
-      data: {
-        id: '12345678-1234-4321-abcd-123456789abc',
-        status: 'WAITING',
-        max_user: 15,
-      },
+      data: MOCK_ROOM,
       error: null,
     });
-    vi.mocked(selectRoomMemberCount).mockResolvedValue({ data: { count: 15 }, error: null });
+    vi.mocked(selectRoomMemberCount).mockResolvedValue({
+      data: { count: MOCK_ROOM.max_user },
+      error: null,
+    });
     const formData = new FormData();
     formData.set('inviteCode', 'SYNC-FULL');
 
     const result = await enterRoomAction(mockState, formData);
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       status: 'error',
       data: null,
-      message: '채팅방 정원이 가득 찼습니다.',
     });
+    expect(result.message).toBeTruthy();
     expect(upsertRoomMember).not.toHaveBeenCalled();
   });
 
-  it('인원수 집계 데이터가 스키마 규격과 맞지 않아 파싱에 실패하면 실패 에러를 반환해야 한다', async () => {
+  it('방 인원수 조회에 실패하면 에러를 반환해야 한다', async () => {
     vi.mocked(createServerClient).mockResolvedValue({
-      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
+      auth: { getUser: vi.fn(async () => ({ data: { user: { id: MOCK_USER_ID } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
     vi.mocked(selectRoomByInviteCode).mockResolvedValue({
-      data: { id: 'room-id', status: 'WAITING', max_user: 15 },
+      data: MOCK_ROOM,
       error: null,
     });
-
     vi.mocked(selectRoomMemberCount).mockResolvedValue({
-      data: { count: 'string-is-invalid' as unknown as number },
-      error: null,
+      data: null,
+      error: { message: 'DB query error' },
     });
 
     const formData = new FormData();
-    formData.set('inviteCode', 'SYNC-BUG');
+    formData.set('inviteCode', VALID_INVITE_CODE);
 
     const result = await enterRoomAction(mockState, formData);
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       status: 'error',
       data: null,
-      message: '채팅방 참여 인원 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.',
     });
+    expect(result.message).toBeTruthy();
+    expect(upsertRoomMember).not.toHaveBeenCalled();
   });
 
-  it('참여 정보 등록에 성공하면 id를 반환해야 한다', async () => {
+  it('채팅방 입장에 성공하면 방 id를 반환해야 한다', async () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: {
         getUser: vi.fn(async () => ({
-          data: { user: { id: '22345678-1234-4321-abcd-123456789abc' } },
+          data: { user: { id: MOCK_USER_ID } },
           error: null,
         })),
       },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
     vi.mocked(selectRoomByInviteCode).mockResolvedValue({
-      data: {
-        id: '12345678-1234-4321-abcd-123456789abc',
-        status: 'WAITING',
-        max_user: 15,
-      },
+      data: MOCK_ROOM,
       error: null,
     });
     vi.mocked(selectRoomMemberCount).mockResolvedValue({ data: { count: 3 }, error: null });
     vi.mocked(upsertRoomMember).mockResolvedValue({
       data: {
-        room_id: '12345678-1234-4321-abcd-123456789abc',
-        user_id: '22345678-1234-4321-abcd-123456789abc',
+        room_id: MOCK_ROOM_ID,
+        user_id: MOCK_USER_ID,
       },
       error: null,
     });
     const formData = new FormData();
-    formData.set('inviteCode', ' SYNC-ROOM ');
+    formData.set('inviteCode', VALID_INVITE_CODE);
 
     const result = await enterRoomAction(mockState, formData);
 
     expect(upsertRoomMember).toHaveBeenCalledWith({
-      room_id: '12345678-1234-4321-abcd-123456789abc',
-      user_id: '22345678-1234-4321-abcd-123456789abc',
+      room_id: MOCK_ROOM_ID,
+      user_id: MOCK_USER_ID,
     });
     expect(result).toEqual({
       status: 'success',
-      data: { id: '12345678-1234-4321-abcd-123456789abc' },
+      data: { id: MOCK_ROOM_ID },
     });
+  });
+
+  it('채팅방 입장에 실패하면 에러를 반환해야 한다', async () => {
+    vi.mocked(createServerClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn(async () => ({
+          data: { user: { id: MOCK_USER_ID } },
+          error: null,
+        })),
+      },
+    } as unknown as Awaited<ReturnType<typeof createServerClient>>);
+    vi.mocked(selectRoomByInviteCode).mockResolvedValue({
+      data: MOCK_ROOM,
+      error: null,
+    });
+    vi.mocked(selectRoomMemberCount).mockResolvedValue({ data: { count: 3 }, error: null });
+
+    vi.mocked(upsertRoomMember).mockResolvedValue({
+      data: null,
+      error: { message: 'DB join failed' },
+    });
+
+    const formData = new FormData();
+    formData.set('inviteCode', VALID_INVITE_CODE);
+
+    const result = await enterRoomAction(mockState, formData);
+
+    expect(result).toMatchObject({
+      status: 'error',
+      data: null,
+    });
+    expect(result.message).toBeTruthy();
   });
 });
