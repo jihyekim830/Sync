@@ -3,6 +3,10 @@ export const AUTH_ERRORS = {
   SESSION_EXPIRED: 'AUTH_SESSION_EXPIRED',
 } as const;
 
+export const USER_ERRORS = {
+  NOT_FOUND: 'USER_NOT_FOUND',
+} as const;
+
 export const ROOM_ERRORS = {
   INVALID_ID: 'ROOM_INVALID_ID',
   MEMBER_NOT_FOUND: 'ROOM_MEMBER_NOT_FOUND',
@@ -23,6 +27,7 @@ export const SYSTEM_ERRORS = {
 
 export const ERROR_CODES = {
   AUTH: AUTH_ERRORS,
+  USER: USER_ERRORS,
   ROOM: ROOM_ERRORS,
   MESSAGE: MESSAGE_ERRORS,
   SYSTEM: SYSTEM_ERRORS,
@@ -30,6 +35,7 @@ export const ERROR_CODES = {
 
 export type ErrorCode =
   | (typeof AUTH_ERRORS)[keyof typeof AUTH_ERRORS]
+  | (typeof USER_ERRORS)[keyof typeof USER_ERRORS]
   | (typeof ROOM_ERRORS)[keyof typeof ROOM_ERRORS]
   | (typeof MESSAGE_ERRORS)[keyof typeof MESSAGE_ERRORS]
   | (typeof SYSTEM_ERRORS)[keyof typeof SYSTEM_ERRORS];
@@ -65,6 +71,11 @@ export const AUTH_UNAUTHORIZED_ERROR = {
 export const AUTH_SESSION_EXPIRED_ERROR = {
   code: ERROR_CODES.AUTH.SESSION_EXPIRED,
   message: '세션이 만료되었습니다. 다시 로그인해 주세요.',
+} as const;
+
+export const USER_NOT_FOUND_ERROR = {
+  code: ERROR_CODES.USER.NOT_FOUND,
+  message: '사용자를 찾을 수 없습니다.',
 } as const;
 
 export const MESSAGE_ID_CONFLICT_ERROR = {
