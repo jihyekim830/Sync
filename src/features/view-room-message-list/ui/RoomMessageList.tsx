@@ -9,6 +9,7 @@ import { useMessages } from '@/entities/message/api/useMessages';
 import { useMessageSubscription } from '@/entities/message/api/useMessageSubscription';
 import { type MessageWithUser } from '@/entities/message/model/schema';
 import MessageBubble from '@/entities/message/ui/MessageBubble';
+import { useUserStore } from '@/entities/user/model/store';
 import useMessageListScroll from '@/features/view-room-message-list/lib/useMessageListScroll';
 import RoomMessageListSkeleton from '@/features/view-room-message-list/ui/RoomMessageListSkeleton';
 import { Button } from '@/shared/ui/Button';
@@ -57,8 +58,8 @@ function RoomMessageListContent({ roomId }: RoomMessageListProps) {
 
   useMessageSubscription({ roomId });
 
-  // TODO: 로그인 기능 구현 후 실제 값으로 교체
-  const currentUserId = 'CURRENT_USER_ID';
+  const user = useUserStore((state) => state.user);
+  const currentUserId = user?.id;
 
   const feedRef = useRef<HTMLDivElement>(null);
   const { isAwayFromBottom, handleScroll, scrollToBottom } = useMessageListScroll({

@@ -2,22 +2,34 @@
 
 import { LogIn } from 'lucide-react';
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useActionState, useEffect, useState } from 'react';
 
+import { type User } from '@/entities/user/model/schema';
+import { useUserStore } from '@/entities/user/model/store';
 import loginAction from '@/features/login/api/loginAction';
 import { createInitialActionState } from '@/shared/model/action';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 
 export default function LoginForm() {
+  const router = useRouter();
+  const setUser = useUserStore((state) => state.setUser);
   const [state, formAction, isPending] = useActionState(
     loginAction,
-    createInitialActionState<null>(),
+    createInitialActionState<User | null>(),
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const isError = state.status === 'error';
   const isSubmitDisabled = isPending || !email.trim() || !password.trim();
+
+  useEffect(() => {
+    if (state.status === 'success' && state.data) {
+      setUser(state.data);
+      router.replace('/dashboard');
+    }
+  }, [state, setUser, router]);
 
   return (
     <form action={formAction} className="grid gap-4">

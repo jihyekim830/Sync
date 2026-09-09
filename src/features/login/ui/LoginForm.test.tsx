@@ -2,10 +2,20 @@ import { useActionState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { type User } from '@/entities/user/model/schema';
+import { useUserStore } from '@/entities/user/model/store';
 import LoginForm from '@/features/login/ui/LoginForm';
 
 const VALID_EMAIL = 'user@example.com';
 const VALID_PASSWORD = 'password123!';
+
+const replace = vi.fn();
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    replace,
+  }),
+}));
 
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react')>();
@@ -18,6 +28,7 @@ vi.mock('react', async (importOriginal) => {
 describe('LoginForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useUserStore.getState().clearUser();
     vi.mocked(useActionState).mockReturnValue([
       { status: 'idle', data: null, message: '' },
       vi.fn(),
@@ -103,6 +114,27 @@ describe('LoginForm', () => {
       expect(screen.getByRole('alert')).toBeInTheDocument();
       expect(screen.getByLabelText('이메일')).toHaveAttribute('aria-invalid', 'true');
       expect(screen.getByLabelText('비밀번호')).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    it('로그인 성공 시 유저 정보를 스토어에 저장하고 대시보드로 이동한다', () => {
+      const mockUser: User = {
+        id: 'user-123',
+        nickname: 'testuser',
+        email: VALID_EMAIL,
+        profileImg: null,
+        createdAt: new Date(),
+      };
+
+      vi.mocked(useActionState).mockReturnValue([
+        { status: 'success', data: mockUser, message: '' },
+        vi.fn(),
+        false,
+      ]);
+
+      render(<LoginForm />);
+
+      expect(useUserStore.getState().user).toEqual(mockUser);
+      expect(replace).toHaveBeenCalledWith('/dashboard');
     });
   });
 });
