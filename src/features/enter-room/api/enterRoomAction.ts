@@ -1,7 +1,7 @@
 'use server';
 
 import { selectRoomByInviteCode } from '@/entities/room/api/db-queries';
-import { type RoomEnterResult, RoomEnterResultSchema } from '@/entities/room/model/schema';
+import { type RoomEnterResult } from '@/entities/room/model/schema';
 import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';
@@ -78,6 +78,8 @@ export default async function enterRoomAction(
 
   return {
     status: 'success',
-    data: RoomEnterResultSchema.parse({ id: roomMember.room_id }),
+    data: {
+      id: roomMember.room_id,
+    },
   };
 }

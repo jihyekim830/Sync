@@ -3,7 +3,7 @@
 import { nanoid } from 'nanoid';
 
 import { insertRoom } from '@/entities/room/api/db-queries';
-import { type RoomInsertResult, RoomInsertResultSchema } from '@/entities/room/model/schema';
+import { type RoomInsertResult } from '@/entities/room/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';
 
@@ -46,6 +46,9 @@ export default async function createRoomAction(
 
   return {
     status: 'success',
-    data: RoomInsertResultSchema.parse(createdRoom),
+    data: {
+      id: createdRoom.id,
+      inviteCode: createdRoom.invite_code,
+    },
   };
 }

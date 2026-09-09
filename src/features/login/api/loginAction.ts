@@ -1,7 +1,7 @@
 'use server';
 
 import { selectUserById } from '@/entities/user/api/db-queries';
-import { type User, UserSchema } from '@/entities/user/model/schema';
+import { type User } from '@/entities/user/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';
 
@@ -51,6 +51,12 @@ export default async function loginAction(
 
   return {
     status: 'success',
-    data: UserSchema.parse(userData),
+    data: {
+      id: userData.id,
+      nickname: userData.nickname,
+      email: userData.email,
+      profileImg: userData.profile_img,
+      createdAt: userData.created_at,
+    },
   };
 }
