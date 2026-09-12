@@ -25,8 +25,6 @@ import {
   ROOM_MEMBER_NOT_FOUND_ERROR,
 } from '@/shared/model/error';
 
-export const runtime = 'edge';
-
 const MAX_TEXT_MESSAGE_LENGTH = 2_000;
 const MESSAGE_IMAGE_BUCKET = 'messages';
 

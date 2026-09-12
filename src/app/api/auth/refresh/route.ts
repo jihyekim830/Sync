@@ -3,8 +3,6 @@ import { NextResponse } from 'next/server';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ApiErrorResponse, AUTH_SESSION_EXPIRED_ERROR } from '@/shared/model/error';
 
-export const runtime = 'edge';
-
 export async function POST() {
   const supabase = await createServerClient();
   const { data, error } = await supabase.auth.refreshSession();

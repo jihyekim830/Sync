@@ -15,8 +15,6 @@ import { RoomMessageList } from '@/features/view-room-message-list';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { AppError } from '@/shared/model/error';
 
-export const runtime = 'edge';
-
 interface RoomPageProps {
   params: Promise<{ id: string }>;
 }
