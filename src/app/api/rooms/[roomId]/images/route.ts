@@ -11,8 +11,6 @@ import {
   ROOM_MEMBER_NOT_FOUND_ERROR,
 } from '@/shared/model/error';
 
-export const runtime = 'edge';
-
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
 
 const IMAGE_MIME_TO_EXTENSION: Record<string, string> = {
