@@ -3,6 +3,7 @@
 import { type ChangeEvent, useEffect, useState } from 'react';
 
 import useSendMessage from '@/entities/message/api/useSendMessage';
+import { useUserStore } from '@/entities/user/model/store';
 import { compressImage } from '@/shared/lib/image';
 import { Button } from '@/shared/ui/Button';
 import { FileUploader } from '@/shared/ui/FileUploader';
@@ -18,8 +19,9 @@ export function ImageUploadModal({ roomId, open, onOpenChange }: ImageUploadModa
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const user = useUserStore((state) => state.user);
 
-  const { mutate: sendMessage } = useSendMessage({ roomId });
+  const { mutate: sendMessage } = useSendMessage({ roomId, currentUser: user });
 
   useEffect(() => {
     return () => {

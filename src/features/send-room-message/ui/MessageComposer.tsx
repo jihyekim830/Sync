@@ -4,6 +4,7 @@ import { ImagePlus, Send } from 'lucide-react';
 import { type SyntheticEvent, useState } from 'react';
 
 import useSendMessage from '@/entities/message/api/useSendMessage';
+import { useUserStore } from '@/entities/user/model/store';
 import { ImageUploadModal } from '@/features/send-room-message/ui/ImageUploadModal';
 import { Button } from '@/shared/ui/Button';
 import { Textarea } from '@/shared/ui/Textarea';
@@ -15,8 +16,9 @@ interface MessageComposerProps {
 export default function MessageComposer({ roomId }: MessageComposerProps) {
   const [content, setContent] = useState('');
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const user = useUserStore((state) => state.user);
 
-  const { mutate: sendMessage, isPending } = useSendMessage({ roomId });
+  const { mutate: sendMessage, isPending } = useSendMessage({ roomId, currentUser: user });
 
   const handleSendText = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();

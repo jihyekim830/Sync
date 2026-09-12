@@ -10,6 +10,7 @@ import {
   type MessagesPageData,
   type MessageWithUserAndStatus,
 } from '@/entities/message/model/types';
+import { type User } from '@/entities/user/model/schema';
 import { type AppError } from '@/shared/model/error';
 
 interface SendMessageContext {
@@ -29,10 +30,11 @@ type SendMessageMutationOptions = Omit<
 
 interface UseSendMessageParams {
   roomId: string;
+  currentUser?: User | null;
   options?: SendMessageMutationOptions;
 }
 
-export default function useSendMessage({ roomId, options }: UseSendMessageParams) {
+export default function useSendMessage({ roomId, currentUser, options }: UseSendMessageParams) {
   const queryClient = useQueryClient();
 
   return useMutation<MessageWithUser, AppError, SendMessageVariables, SendMessageContext>({
@@ -70,13 +72,17 @@ export default function useSendMessage({ roomId, options }: UseSendMessageParams
       const optimisticMessage: MessageWithUserAndStatus = {
         id,
         roomId,
-        // TODO: auth 기능 구현 이후 현재 세션의 유저 id로 변경
-        userId: null,
+        userId: currentUser?.id ?? null,
         type: variables.type,
         content: variables.type === 'TEXT' ? variables.content : (previewUrl ?? ''),
         createdAt: new Date(),
-        // TODO: auth 기능 구현 이후 현재 세션의 유저 정보로 변경
-        user: null,
+        user: currentUser
+          ? {
+              id: currentUser.id,
+              nickname: currentUser.nickname,
+              profileImg: currentUser.profileImg,
+            }
+          : null,
         status: 'SENDING',
       };
 

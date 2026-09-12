@@ -3,7 +3,7 @@
 import { nanoid } from 'nanoid';
 
 import { insertRoom } from '@/entities/room/api/db-queries';
-import { type RoomInsertResult, RoomInsertResultSchema } from '@/entities/room/model/schema';
+import { type RoomInsertResult } from '@/entities/room/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';
 
@@ -31,15 +31,24 @@ export default async function createRoomAction(
     invite_code: nanoid(),
     name: roomName,
   });
-  if (!createdRoom || error)
+  if (!createdRoom || error) {
+    console.error('[DB Error in creating room]:', {
+      hostId: user.id,
+      roomName,
+      error,
+    });
     return {
       status: 'error',
       data: null,
-      message: error?.message ?? ERROR_MESSAGE.room_create_failure,
+      message: ERROR_MESSAGE.room_create_failure,
     };
+  }
 
   return {
     status: 'success',
-    data: RoomInsertResultSchema.parse(createdRoom),
+    data: {
+      id: createdRoom.id,
+      inviteCode: createdRoom.invite_code,
+    },
   };
 }

@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
+import { type ApiErrorResponse, AUTH_UNAUTHORIZED_ERROR } from '@/shared/model/error';
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -41,6 +43,31 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   const user = data?.claims;
+  const isApiRoute = request.nextUrl.pathname.startsWith('/api');
+  const isServerAction = request.headers.has('next-action');
+
+  // API Route
+  if (isApiRoute) {
+    if (request.nextUrl.pathname.startsWith('/api/auth')) {
+      return supabaseResponse;
+    }
+
+    if (!user) {
+      return NextResponse.json<ApiErrorResponse>(
+        { error: AUTH_UNAUTHORIZED_ERROR },
+        { status: 401 },
+      );
+    }
+
+    return supabaseResponse;
+  }
+
+  // Server Action
+  if (isServerAction) {
+    return supabaseResponse;
+  }
+
+  // Page Route
   const isPublicRoute =
     request.nextUrl.pathname === '/' ||
     request.nextUrl.pathname.startsWith('/login') ||

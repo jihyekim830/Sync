@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { selectUserById } from '@/entities/user/api/db-queries';
+import { type User } from '@/entities/user/model/schema';
 import loginAction from '@/features/login/api/loginAction';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';
@@ -7,22 +9,31 @@ import { type ActionState } from '@/shared/model/action';
 const VALID_EMAIL = 'user@example.com';
 const VALID_PASSWORD = 'valid-password';
 
-const { redirect } = vi.hoisted(() => ({ redirect: vi.fn() }));
-
-vi.mock('next/navigation', () => ({ redirect }));
+const MOCK_RAW_USER = {
+  id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+  nickname: 'testuser',
+  email: VALID_EMAIL,
+  profile_img: 'https://example.com/avatar.png',
+  created_at: new Date('2026-01-01T00:00:00.000Z'),
+};
 
 vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),
 }));
 
+vi.mock('@/entities/user/api/db-queries', () => ({
+  selectUserById: vi.fn(),
+}));
+
 describe('loginAction', () => {
-  const previousState: ActionState<null> = { status: 'idle', data: null };
+  const previousState: ActionState<User | null> = { status: 'idle', data: null };
   const signInWithPassword = vi.fn();
+  const signOut = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(createServerClient).mockResolvedValue({
-      auth: { signInWithPassword },
+      auth: { signInWithPassword, signOut },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
   });
 
@@ -37,6 +48,7 @@ describe('loginAction', () => {
         const result = await loginAction(previousState, formData);
 
         expect(result).toMatchObject({ status: 'error', data: null });
+        expect(result.message).toBeTruthy();
         expect(signInWithPassword).not.toHaveBeenCalled();
       },
     );
@@ -51,25 +63,44 @@ describe('loginAction', () => {
         const result = await loginAction(previousState, formData);
 
         expect(result).toMatchObject({ status: 'error', data: null });
+        expect(result.message).toBeTruthy();
         expect(signInWithPassword).not.toHaveBeenCalled();
       },
     );
   });
 
   describe('로그인 성공', () => {
-    it('인증에 성공하면 대시보드로 리다이렉트해야 한다', async () => {
-      signInWithPassword.mockResolvedValue({ data: { user: { id: 'user-id' } }, error: null });
+    it('인증에 성공하면 유저 정보를 반환해야 한다', async () => {
+      signInWithPassword.mockResolvedValue({
+        data: { user: { id: MOCK_RAW_USER.id } },
+        error: null,
+      });
+      vi.mocked(selectUserById).mockResolvedValue({
+        data: MOCK_RAW_USER,
+        error: null,
+      });
+
       const formData = new FormData();
       formData.set('email', VALID_EMAIL);
       formData.set('password', VALID_PASSWORD);
 
-      await loginAction(previousState, formData);
+      const result = await loginAction(previousState, formData);
 
       expect(signInWithPassword).toHaveBeenCalledWith({
         email: VALID_EMAIL,
         password: VALID_PASSWORD,
       });
-      expect(redirect).toHaveBeenCalledWith('/dashboard');
+      expect(selectUserById).toHaveBeenCalledWith({ id: MOCK_RAW_USER.id });
+      expect(result).toEqual({
+        status: 'success',
+        data: {
+          id: MOCK_RAW_USER.id,
+          nickname: MOCK_RAW_USER.nickname,
+          email: MOCK_RAW_USER.email,
+          profileImg: MOCK_RAW_USER.profile_img,
+          createdAt: MOCK_RAW_USER.created_at,
+        },
+      });
     });
   });
 
@@ -77,7 +108,7 @@ describe('loginAction', () => {
     it('인증에 실패하면 에러 상태를 반환해야 한다', async () => {
       signInWithPassword.mockResolvedValue({
         data: { user: null },
-        error: { message: '인증 실패' },
+        error: { message: 'Invalid login credentials' },
       });
       const formData = new FormData();
       formData.set('email', VALID_EMAIL);
@@ -86,7 +117,28 @@ describe('loginAction', () => {
       const result = await loginAction(previousState, formData);
 
       expect(result).toMatchObject({ status: 'error', data: null });
-      expect(redirect).not.toHaveBeenCalled();
+      expect(result.message).toBeTruthy();
+    });
+
+    it('유저 정보 조회에 실패하면 에러 상태를 반환하고 로그아웃해야 한다', async () => {
+      signInWithPassword.mockResolvedValue({
+        data: { user: { id: MOCK_RAW_USER.id } },
+        error: null,
+      });
+      vi.mocked(selectUserById).mockResolvedValue({
+        data: null,
+        error: { message: 'DB connection error' },
+      });
+
+      const formData = new FormData();
+      formData.set('email', VALID_EMAIL);
+      formData.set('password', VALID_PASSWORD);
+
+      const result = await loginAction(previousState, formData);
+
+      expect(result).toMatchObject({ status: 'error', data: null });
+      expect(result.message).toBeTruthy();
+      expect(signOut).toHaveBeenCalledTimes(1);
     });
   });
 });
