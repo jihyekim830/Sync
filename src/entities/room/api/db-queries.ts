@@ -41,20 +41,24 @@ export async function insertRoom({
 
 export async function selectRoomByInviteCode(
   inviteCode: string,
-): Promise<DbResult<RawRoomSelectByInviteCodeResult>> {
+): Promise<DbResult<RawRoomSelectByInviteCodeResult | null>> {
   const supabase = await createServerClient();
 
   const { data, error } = await supabase
     .from('rooms')
     .select('id, status, max_user')
     .eq('invite_code', inviteCode)
-    .single();
+    .maybeSingle();
 
   if (error)
     return {
       data: null,
       error: { code: error.code, message: error.message, details: error.details },
     };
+
+  if (!data) {
+    return { data: null, error: null };
+  }
 
   const parsed = RawRoomSelectByInviteCodeResultSchema.safeParse(data);
   if (!parsed.success) {

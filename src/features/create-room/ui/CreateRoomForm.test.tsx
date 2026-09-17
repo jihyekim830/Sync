@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import CreateRoomForm from '@/features/create-room/ui/CreateRoomForm';
+import { AUTH_UNAUTHORIZED_ERROR } from '@/shared/model/error';
+
+const replace = vi.fn();
 
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react')>();
@@ -15,6 +18,7 @@ vi.mock('react', async (importOriginal) => {
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
     push: vi.fn(),
+    replace,
   }),
 }));
 
@@ -23,23 +27,32 @@ describe('CreateRoomForm', () => {
     vi.clearAllMocks();
   });
 
-  it('기본 상태에서는 채팅방 이름 입력창과 생성 버튼을 렌더링해야 한다', () => {
-    vi.mocked(useActionState).mockReturnValue([{ status: 'idle', data: null }, vi.fn(), false]);
+  it('채팅방 생성이 진행 중이면 입력창과 버튼을 비활성화하고 진행 상태 문구를 표시해야 한다', () => {
+    const isPending = true;
+
+    vi.mocked(useActionState).mockReturnValue([
+      { status: 'idle', data: null, error: null },
+      vi.fn(),
+      isPending,
+    ]);
 
     render(<CreateRoomForm />);
 
-    expect(screen.getByLabelText('채팅방 이름')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '채팅방 생성' })).toBeInTheDocument();
+    expect(screen.getByLabelText('채팅방 이름')).toBeDisabled();
+    expect(screen.getByRole('button', { name: '생성 중' })).toBeDisabled();
   });
 
   it('채팅방 생성이 성공하면 CreateRoomResult를 렌더링해야 한다', () => {
+    const inviteCode = 'SYNC-9999';
+
     vi.mocked(useActionState).mockReturnValue([
       {
         status: 'success',
         data: {
           id: 'room-id',
-          inviteCode: 'SYNC-9999',
+          inviteCode,
         },
+        error: null,
       },
       vi.fn(),
       false,
@@ -47,8 +60,23 @@ describe('CreateRoomForm', () => {
 
     render(<CreateRoomForm />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('채팅방이 생성되었습니다.');
-    expect(screen.getByText('SYNC-9999')).toBeInTheDocument();
-    expect(screen.queryByLabelText('채팅방 이름')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('채팅방 생성 완료')).toBeInTheDocument();
+    expect(screen.getByText(inviteCode)).toBeInTheDocument();
+  });
+
+  it('비로그인 유저가 채팅방 생성을 시도하면 로그인 페이지로 리다이렉트해야 한다', () => {
+    vi.mocked(useActionState).mockReturnValue([
+      {
+        status: 'error',
+        data: null,
+        error: AUTH_UNAUTHORIZED_ERROR,
+      },
+      vi.fn(),
+      false,
+    ]);
+
+    render(<CreateRoomForm />);
+
+    expect(replace).toHaveBeenCalledWith('/login');
   });
 });

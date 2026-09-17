@@ -1,18 +1,27 @@
 import { MessageSquarePlus } from 'lucide-react';
-import { useActionState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useActionState, useEffect } from 'react';
 
 import createRoomAction from '@/features/create-room/api/createRoomAction';
 import CreateRoomResult from '@/features/create-room/ui/CreateRoomResult';
 import { createInitialActionState } from '@/shared/model/action';
+import { ERROR_CODES } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 
 function CreateRoomForm() {
+  const router = useRouter();
   const [state, formAction, isPending] = useActionState(
     createRoomAction,
     createInitialActionState(),
   );
   const isError = state.status === 'error';
+
+  useEffect(() => {
+    if (state.status === 'error' && state.error.code === ERROR_CODES.AUTH.UNAUTHORIZED) {
+      router.replace('/login');
+    }
+  }, [state.status, state.error, router]);
 
   if (state.status === 'success' && state.data) {
     return <CreateRoomResult inviteCode={state.data.inviteCode} />;
@@ -27,7 +36,7 @@ function CreateRoomForm() {
         id="room-name"
         name="roomName"
         variant={isError ? 'error' : 'default'}
-        message={state.message}
+        message={state.error?.message}
         placeholder="채팅방 이름을 입력하세요"
         autoComplete="off"
         disabled={isPending}

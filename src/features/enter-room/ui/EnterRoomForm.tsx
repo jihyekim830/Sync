@@ -6,6 +6,7 @@ import { useActionState, useEffect } from 'react';
 
 import enterRoomAction from '@/features/enter-room/api/enterRoomAction';
 import { createInitialActionState } from '@/shared/model/action';
+import { ERROR_CODES } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 
@@ -21,8 +22,11 @@ export default function EnterRoomForm() {
     if (state.status === 'success' && state.data) {
       router.push(`/room/${state.data.id}`);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.status, state.data]);
+
+    if (state.status === 'error' && state.error.code === ERROR_CODES.AUTH.UNAUTHORIZED) {
+      router.replace('/login');
+    }
+  }, [state.status, state.data, state.error, router]);
 
   return (
     <form action={formAction} className="grid gap-3">
@@ -33,7 +37,7 @@ export default function EnterRoomForm() {
         id="invite-code"
         name="inviteCode"
         variant={isError ? 'error' : 'default'}
-        message={state.message}
+        message={state.error?.message}
         placeholder="초대 코드를 입력하세요"
         autoComplete="off"
         disabled={isPending}
