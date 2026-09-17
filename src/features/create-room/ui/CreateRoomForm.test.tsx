@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import CreateRoomForm from '@/features/create-room/ui/CreateRoomForm';
+import { AUTH_UNAUTHORIZED_ERROR } from '@/shared/model/error';
+
+const replace = vi.fn();
 
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react')>();
@@ -15,6 +18,7 @@ vi.mock('react', async (importOriginal) => {
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
     push: vi.fn(),
+    replace,
   }),
 }));
 
@@ -58,5 +62,21 @@ describe('CreateRoomForm', () => {
 
     expect(screen.getByLabelText('채팅방 생성 완료')).toBeInTheDocument();
     expect(screen.getByText(inviteCode)).toBeInTheDocument();
+  });
+
+  it('비로그인 유저가 채팅방 생성을 시도하면 로그인 페이지로 리다이렉트해야 한다', () => {
+    vi.mocked(useActionState).mockReturnValue([
+      {
+        status: 'error',
+        data: null,
+        error: AUTH_UNAUTHORIZED_ERROR,
+      },
+      vi.fn(),
+      false,
+    ]);
+
+    render(<CreateRoomForm />);
+
+    expect(replace).toHaveBeenCalledWith('/login');
   });
 });

@@ -6,6 +6,7 @@ import { useActionState, useEffect } from 'react';
 
 import enterRoomAction from '@/features/enter-room/api/enterRoomAction';
 import { createInitialActionState } from '@/shared/model/action';
+import { ERROR_CODES } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 
@@ -21,7 +22,11 @@ export default function EnterRoomForm() {
     if (state.status === 'success' && state.data) {
       router.push(`/room/${state.data.id}`);
     }
-  }, [state.status, state.data, router]);
+
+    if (state.status === 'error' && state.error.code === ERROR_CODES.AUTH.UNAUTHORIZED) {
+      router.replace('/login');
+    }
+  }, [state.status, state.data, state.error, router]);
 
   return (
     <form action={formAction} className="grid gap-3">
