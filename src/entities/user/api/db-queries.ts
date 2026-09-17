@@ -5,9 +5,11 @@ import {
 } from '@/entities/user/model/schema';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type DbResult } from '@/shared/model/db-query';
-import { USER_NOT_FOUND_ERROR, ZOD_VALIDATION_ERROR } from '@/shared/model/error';
+import { ZOD_VALIDATION_ERROR } from '@/shared/model/error';
 
-export async function selectUserById({ id }: RawUserSelectByIdArgs): Promise<DbResult<RawUser>> {
+export async function selectUserById({
+  id,
+}: RawUserSelectByIdArgs): Promise<DbResult<RawUser | null>> {
   const supabase = await createServerClient();
 
   const { data, error } = await supabase
@@ -24,10 +26,7 @@ export async function selectUserById({ id }: RawUserSelectByIdArgs): Promise<DbR
   }
 
   if (!data) {
-    return {
-      data: null,
-      error: USER_NOT_FOUND_ERROR,
-    };
+    return { data: null, error: null };
   }
 
   const parsed = RawUserSchema.safeParse(data);

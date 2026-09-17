@@ -17,7 +17,7 @@ export default function LoginForm() {
   const setUser = useUserStore((state) => state.setUser);
   const [state, formAction, isPending] = useActionState(
     loginAction,
-    createInitialActionState<User | null>(),
+    createInitialActionState<User>(),
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,11 +25,11 @@ export default function LoginForm() {
   const isSubmitDisabled = isPending || !email.trim() || !password.trim();
 
   useEffect(() => {
-    if (state.status === 'success' && state.data) {
+    if (state.status === 'success') {
       setUser(state.data);
       router.replace('/dashboard');
     }
-  }, [state, setUser, router]);
+  }, [state.status, state.data, setUser, router]);
 
   return (
     <form action={formAction} className="grid gap-4">
@@ -63,9 +63,9 @@ export default function LoginForm() {
         />
       </label>
 
-      {isError ? (
+      {state.status === 'error' ? (
         <p role="alert" className="text-sm text-destructive">
-          {state.message || '로그인에 실패했습니다.'}
+          {state.error.message}
         </p>
       ) : null}
 

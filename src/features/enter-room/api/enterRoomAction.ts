@@ -5,15 +5,17 @@ import { type RoomEnterResult } from '@/entities/room/model/schema';
 import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';
+import {
+  AUTH_UNAUTHORIZED_ERROR,
+  ERROR_CODES,
+  INTERNAL_SERVER_ERROR,
+  ROOM_COMPLETED_ERROR,
+  ROOM_FULL_ERROR,
+  ROOM_NOT_FOUND_ERROR,
+} from '@/shared/model/error';
 
 const ERROR_MESSAGE = {
   invite_code: '초대 코드를 입력해 주세요.',
-  login: '로그인 후 채팅방에 입장할 수 있습니다.',
-  invalid_invite_code: '유효하지 않은 초대 코드입니다.',
-  completed_room: '종료된 채팅방입니다.',
-  room_full: '채팅방 정원이 가득 찼습니다.',
-  room_members_count_failure: '채팅방 참여 인원 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.',
-  room_join_failure: '채팅방 입장에 실패했습니다. 잠시 후 다시 시도해 주세요.',
 };
 
 export default async function enterRoomAction(
@@ -21,30 +23,60 @@ export default async function enterRoomAction(
   formData: FormData,
 ): Promise<ActionState<RoomEnterResult>> {
   const inviteCode = String(formData.get('inviteCode') || '').trim();
-  if (!inviteCode) return { status: 'error', data: null, message: ERROR_MESSAGE.invite_code };
+  if (!inviteCode) {
+    return {
+      status: 'error',
+      data: null,
+      error: {
+        code: ERROR_CODES.REQUEST.INPUT_INVALID,
+        message: ERROR_MESSAGE.invite_code,
+      },
+    };
+  }
 
   const supabase = await createServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { status: 'error', data: null, message: ERROR_MESSAGE.login };
-
-  const { data: room, error: roomError } = await selectRoomByInviteCode(inviteCode);
-  if (!room || roomError) {
-    if (roomError) {
-      console.error('[DB Error in room lookup by invite code]:', {
-        inviteCode,
-        error: roomError,
-      });
-    }
-    return { status: 'error', data: null, message: ERROR_MESSAGE.invalid_invite_code };
+  if (!user) {
+    return {
+      status: 'error',
+      data: null,
+      error: AUTH_UNAUTHORIZED_ERROR,
+    };
   }
 
-  if (room.status === 'COMPLETED')
-    return { status: 'error', data: null, message: ERROR_MESSAGE.completed_room };
+  const { data: room, error: roomError } = await selectRoomByInviteCode(inviteCode);
+  if (roomError) {
+    console.error('[DB Error in room lookup by invite code]:', {
+      inviteCode,
+      error: roomError,
+    });
+    return {
+      status: 'error',
+      data: null,
+      error: INTERNAL_SERVER_ERROR,
+    };
+  }
+
+  if (!room) {
+    return {
+      status: 'error',
+      data: null,
+      error: ROOM_NOT_FOUND_ERROR,
+    };
+  }
+
+  if (room.status === 'COMPLETED') {
+    return {
+      status: 'error',
+      data: null,
+      error: ROOM_COMPLETED_ERROR,
+    };
+  }
 
   const { data: memberCount, error: memberCountError } = await selectRoomMemberCount(room.id);
-  if (!memberCount || memberCountError) {
+  if (memberCountError) {
     console.error('[DB Error in room capacity exceed check]:', {
       roomId: room.id,
       error: memberCountError,
@@ -52,18 +84,23 @@ export default async function enterRoomAction(
     return {
       status: 'error',
       data: null,
-      message: ERROR_MESSAGE.room_members_count_failure,
+      error: INTERNAL_SERVER_ERROR,
     };
   }
 
-  if ((memberCount.count ?? 0) >= room.max_user)
-    return { status: 'error', data: null, message: ERROR_MESSAGE.room_full };
+  if ((memberCount.count ?? 0) >= room.max_user) {
+    return {
+      status: 'error',
+      data: null,
+      error: ROOM_FULL_ERROR,
+    };
+  }
 
   const { data: roomMember, error: roomMemberError } = await upsertRoomMember({
     room_id: room.id,
     user_id: user.id,
   });
-  if (!roomMember || roomMemberError) {
+  if (roomMemberError) {
     console.error('[DB Error in joining room]:', {
       roomId: room.id,
       userId: user.id,
@@ -72,7 +109,7 @@ export default async function enterRoomAction(
     return {
       status: 'error',
       data: null,
-      message: ERROR_MESSAGE.room_join_failure,
+      error: INTERNAL_SERVER_ERROR,
     };
   }
 
@@ -81,5 +118,6 @@ export default async function enterRoomAction(
     data: {
       id: roomMember.room_id,
     },
+    error: null,
   };
 }

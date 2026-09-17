@@ -1,6 +1,11 @@
+export const REQUEST_ERRORS = {
+  INPUT_INVALID: 'REQUEST_INPUT_INVALID',
+} as const;
+
 export const AUTH_ERRORS = {
   UNAUTHORIZED: 'AUTH_UNAUTHORIZED',
   SESSION_EXPIRED: 'AUTH_SESSION_EXPIRED',
+  CREDENTIALS_INVALID: 'AUTH_CREDENTIALS_INVALID',
 } as const;
 
 export const USER_ERRORS = {
@@ -8,8 +13,11 @@ export const USER_ERRORS = {
 } as const;
 
 export const ROOM_ERRORS = {
-  INVALID_ID: 'ROOM_INVALID_ID',
+  ID_INVALID: 'ROOM_ID_INVALID',
   MEMBER_NOT_FOUND: 'ROOM_MEMBER_NOT_FOUND',
+  NOT_FOUND: 'ROOM_NOT_FOUND',
+  FULL: 'ROOM_FULL',
+  COMPLETED: 'ROOM_COMPLETED',
 } as const;
 
 export const MESSAGE_ERRORS = {
@@ -26,6 +34,7 @@ export const SYSTEM_ERRORS = {
 } as const;
 
 export const ERROR_CODES = {
+  REQUEST: REQUEST_ERRORS,
   AUTH: AUTH_ERRORS,
   USER: USER_ERRORS,
   ROOM: ROOM_ERRORS,
@@ -34,6 +43,7 @@ export const ERROR_CODES = {
 } as const;
 
 export type ErrorCode =
+  | (typeof REQUEST_ERRORS)[keyof typeof REQUEST_ERRORS]
   | (typeof AUTH_ERRORS)[keyof typeof AUTH_ERRORS]
   | (typeof USER_ERRORS)[keyof typeof USER_ERRORS]
   | (typeof ROOM_ERRORS)[keyof typeof ROOM_ERRORS]
@@ -94,13 +104,33 @@ export const MESSAGE_CONTENT_INVALID_ERROR = {
 } as const;
 
 export const ROOM_ID_INVALID_ERROR = {
-  code: ERROR_CODES.ROOM.INVALID_ID,
+  code: ERROR_CODES.ROOM.ID_INVALID,
   message: '유효하지 않은 채팅방 ID입니다.',
 } as const;
 
 export const ROOM_MEMBER_NOT_FOUND_ERROR = {
   code: ERROR_CODES.ROOM.MEMBER_NOT_FOUND,
   message: '채팅방 참여 정보를 찾을 수 없습니다.',
+} as const;
+
+export const AUTH_CREDENTIALS_INVALID_ERROR = {
+  code: ERROR_CODES.AUTH.CREDENTIALS_INVALID,
+  message: '이메일 또는 비밀번호가 일치하지 않습니다.',
+} as const;
+
+export const ROOM_NOT_FOUND_ERROR = {
+  code: ERROR_CODES.ROOM.NOT_FOUND,
+  message: '유효하지 않은 초대 코드입니다.',
+} as const;
+
+export const ROOM_FULL_ERROR = {
+  code: ERROR_CODES.ROOM.FULL,
+  message: '채팅방 정원이 가득 찼습니다.',
+} as const;
+
+export const ROOM_COMPLETED_ERROR = {
+  code: ERROR_CODES.ROOM.COMPLETED,
+  message: '종료된 채팅방입니다.',
 } as const;
 
 export class AppError extends Error {

@@ -21,8 +21,7 @@ export default function EnterRoomForm() {
     if (state.status === 'success' && state.data) {
       router.push(`/room/${state.data.id}`);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.status, state.data]);
+  }, [state.status, state.data, router]);
 
   return (
     <form action={formAction} className="grid gap-3">
@@ -33,7 +32,7 @@ export default function EnterRoomForm() {
         id="invite-code"
         name="inviteCode"
         variant={isError ? 'error' : 'default'}
-        message={state.message}
+        message={state.error?.message}
         placeholder="초대 코드를 입력하세요"
         autoComplete="off"
         disabled={isPending}

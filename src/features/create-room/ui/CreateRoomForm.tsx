@@ -27,7 +27,7 @@ function CreateRoomForm() {
         id="room-name"
         name="roomName"
         variant={isError ? 'error' : 'default'}
-        message={state.message}
+        message={state.error?.message}
         placeholder="채팅방 이름을 입력하세요"
         autoComplete="off"
         disabled={isPending}
