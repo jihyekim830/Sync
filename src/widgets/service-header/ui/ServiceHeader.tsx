@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { useUserStore } from '@/entities/user/model/store';
+import { useLogout } from '@/features/logout';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/ui/Popover';
@@ -13,6 +14,7 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
 
 export default function ServiceHeader() {
   const user = useUserStore((state) => state.user);
+  const { logout, isPending } = useLogout();
   const [isDesktopMenuOpen, setIsDesktopMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -98,6 +100,8 @@ export default function ServiceHeader() {
                     type="button"
                     variant="ghost"
                     className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-sm font-normal text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={logout}
+                    disabled={isPending}
                   >
                     <LogOut className="size-4" aria-hidden="true" />
                     <span>로그아웃</span>
@@ -170,6 +174,8 @@ export default function ServiceHeader() {
                     type="button"
                     variant="ghost"
                     className="h-auto w-full justify-center rounded-md py-3 text-base font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={logout}
+                    disabled={isPending}
                   >
                     로그아웃
                   </Button>
