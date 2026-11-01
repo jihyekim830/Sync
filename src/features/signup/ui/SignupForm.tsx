@@ -8,12 +8,10 @@ import { useActionState, useEffect, useState } from 'react';
 import { type User } from '@/entities/user/model/schema';
 import { useUserStore } from '@/entities/user/model/store';
 import signupAction from '@/features/signup/api/signupAction';
+import { MAX_NICKNAME_LENGTH, MIN_PASSWORD_LENGTH } from '@/features/signup/model/schema';
 import { createInitialActionState } from '@/shared/model/action';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
-
-export const MAX_NICKNAME_LENGTH = 10;
-export const MIN_PASSWORD_LENGTH = 6;
 
 export default function SignupForm() {
   const router = useRouter();

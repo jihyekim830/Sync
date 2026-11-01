@@ -4,10 +4,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { type User } from '@/entities/user/model/schema';
 import { useUserStore } from '@/entities/user/model/store';
-import SignupForm, {
-  MAX_NICKNAME_LENGTH,
-  MIN_PASSWORD_LENGTH,
-} from '@/features/signup/ui/SignupForm';
+import { MAX_NICKNAME_LENGTH, MIN_PASSWORD_LENGTH } from '@/features/signup/model/schema';
+import SignupForm from '@/features/signup/ui/SignupForm';
 import { ERROR_CODES } from '@/shared/model/error';
 
 const VALID_EMAIL = 'user@example.com';
