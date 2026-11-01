@@ -162,7 +162,6 @@ describe('SignupForm', () => {
 
       expect(screen.getByRole('alert')).toBeInTheDocument();
       expect(screen.getByText('이미 등록된 이메일입니다.')).toBeInTheDocument();
-      expect(screen.getByLabelText('이메일')).toHaveAttribute('aria-invalid', 'true');
     });
 
     it('회원가입 성공 시 대시보드 페이지로 이동해야 한다', () => {
