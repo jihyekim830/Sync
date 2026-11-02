@@ -6,6 +6,7 @@ export const AUTH_ERRORS = {
   UNAUTHORIZED: 'AUTH_UNAUTHORIZED',
   SESSION_EXPIRED: 'AUTH_SESSION_EXPIRED',
   CREDENTIALS_INVALID: 'AUTH_CREDENTIALS_INVALID',
+  USER_ALREADY_EXISTS: 'AUTH_USER_ALREADY_EXISTS',
 } as const;
 
 export const USER_ERRORS = {
@@ -116,6 +117,11 @@ export const ROOM_MEMBER_NOT_FOUND_ERROR = {
 export const AUTH_CREDENTIALS_INVALID_ERROR = {
   code: ERROR_CODES.AUTH.CREDENTIALS_INVALID,
   message: '이메일 또는 비밀번호가 일치하지 않습니다.',
+} as const;
+
+export const AUTH_USER_ALREADY_EXISTS_ERROR = {
+  code: ERROR_CODES.AUTH.USER_ALREADY_EXISTS,
+  message: '이미 등록된 이메일입니다.',
 } as const;
 
 export const ROOM_NOT_FOUND_ERROR = {

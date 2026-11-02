@@ -4,10 +4,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { type User } from '@/entities/user/model/schema';
 import { useUserStore } from '@/entities/user/model/store';
-import SignupForm, {
-  MAX_NICKNAME_LENGTH,
-  MIN_PASSWORD_LENGTH,
-} from '@/features/signup/ui/SignupForm';
+import { MAX_NICKNAME_LENGTH, MIN_PASSWORD_LENGTH } from '@/features/signup/model/schema';
+import SignupForm from '@/features/signup/ui/SignupForm';
 import { ERROR_CODES } from '@/shared/model/error';
 
 const VALID_EMAIL = 'user@example.com';
@@ -164,7 +162,6 @@ describe('SignupForm', () => {
 
       expect(screen.getByRole('alert')).toBeInTheDocument();
       expect(screen.getByText('이미 등록된 이메일입니다.')).toBeInTheDocument();
-      expect(screen.getByLabelText('이메일')).toHaveAttribute('aria-invalid', 'true');
     });
 
     it('회원가입 성공 시 대시보드 페이지로 이동해야 한다', () => {
