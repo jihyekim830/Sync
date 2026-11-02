@@ -15,6 +15,28 @@ export const RoomMemberSchema = RawRoomMemberSchema.transform((db) => ({
 }));
 export type RoomMember = z.infer<typeof RoomMemberSchema>;
 
+// Room Member With User
+export const RawRoomMemberWithUserSchema = RawRoomMemberSchema.extend({
+  user: z.object({
+    id: z.uuid(),
+    nickname: z.string(),
+    profile_img: z.string().nullable(),
+  }),
+});
+export type RawRoomMemberWithUser = z.infer<typeof RawRoomMemberWithUserSchema>;
+
+export const RoomMemberWithUserSchema = RawRoomMemberWithUserSchema.transform((db) => ({
+  roomId: db.room_id,
+  userId: db.user_id,
+  joinedAt: db.joined_at,
+  user: {
+    id: db.user.id,
+    nickname: db.user.nickname,
+    profileImg: db.user.profile_img,
+  },
+}));
+export type RoomMemberWithUser = z.infer<typeof RoomMemberWithUserSchema>;
+
 // Room Member Select Count
 export const RawRoomMemberSelectCountResultSchema = z.object({
   count: z.int().nonnegative().nullable(),
@@ -53,3 +75,12 @@ export const RawRoomMemberSelectByRoomIdAndUserIdArgsSchema = RawRoomMemberSchem
 export type RawRoomMemberSelectByRoomIdAndUserIdArgs = z.infer<
   typeof RawRoomMemberSelectByRoomIdAndUserIdArgsSchema
 >;
+
+// Room Member Select By Room Id Result
+export const RawRoomMembersSelectByRoomIdResultSchema = z.array(RawRoomMemberWithUserSchema);
+export type RawRoomMembersSelectByRoomIdResult = z.infer<
+  typeof RawRoomMembersSelectByRoomIdResultSchema
+>;
+
+export const RoomMembersSelectByRoomIdResultSchema = z.array(RoomMemberWithUserSchema);
+export type RoomMembersSelectByRoomIdResult = z.infer<typeof RoomMembersSelectByRoomIdResultSchema>;
