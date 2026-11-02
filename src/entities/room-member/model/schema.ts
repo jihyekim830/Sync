@@ -1,7 +1,6 @@
 import z from 'zod';
 
 // Room Member
-
 export const RawRoomMemberSchema = z.object({
   room_id: z.uuid(),
   user_id: z.uuid(),
@@ -17,7 +16,6 @@ export const RoomMemberSchema = RawRoomMemberSchema.transform((db) => ({
 export type RoomMember = z.infer<typeof RoomMemberSchema>;
 
 // Room Member Select Count
-
 export const RawRoomMemberSelectCountResultSchema = z.object({
   count: z.int().nonnegative().nullable(),
 });
@@ -29,7 +27,6 @@ export const RoomMemberSelectCountResultSchema = RawRoomMemberSelectCountResultS
 export type RoomMemberSelectCountResult = z.infer<typeof RoomMemberSelectCountResultSchema>;
 
 // Room Member Upsert
-
 export const RawRoomMemberUpsertArgsSchema = RawRoomMemberSchema.pick({
   room_id: true,
   user_id: true,
@@ -48,10 +45,11 @@ export const RoomMemberUpsertResultSchema = RawRoomMemberUpsertResultSchema.tran
 }));
 export type RoomMemberUpsertResult = z.infer<typeof RoomMemberUpsertResultSchema>;
 
-// Room Member Select
-
-export const RawRoomMemberSelectArgsSchema = RawRoomMemberSchema.pick({
+// Room Member Select By Room Id And User Id
+export const RawRoomMemberSelectByRoomIdAndUserIdArgsSchema = RawRoomMemberSchema.pick({
   room_id: true,
   user_id: true,
 });
-export type RawRoomMemberSelectArgs = z.infer<typeof RawRoomMemberSelectArgsSchema>;
+export type RawRoomMemberSelectByRoomIdAndUserIdArgs = z.infer<
+  typeof RawRoomMemberSelectByRoomIdAndUserIdArgsSchema
+>;

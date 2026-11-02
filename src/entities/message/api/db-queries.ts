@@ -7,7 +7,7 @@ import {
   type RawMessageWithUser,
   RawMessageWithUserSchema,
 } from '@/entities/message/model/schema';
-import { selectRoomMember } from '@/entities/room-member/api/db-queries';
+import { selectRoomMemberByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type DbResult } from '@/shared/model/db-query';
 import { ERROR_CODES, ZOD_VALIDATION_ERROR } from '@/shared/model/error';
@@ -20,7 +20,7 @@ export async function selectMessagesByRoomId({
   cursor,
 }: RawMessagesSelectByRoomIdArgs): Promise<DbResult<RawMessageWithUser[]>> {
   const supabase = await createServerClient();
-  const { data: member, error: memberError } = await selectRoomMember({
+  const { data: member, error: memberError } = await selectRoomMemberByRoomIdAndUserId({
     room_id,
     user_id,
   });

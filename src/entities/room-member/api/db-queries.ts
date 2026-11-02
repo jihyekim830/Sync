@@ -1,7 +1,7 @@
 import {
   type RawRoomMember,
   RawRoomMemberSchema,
-  type RawRoomMemberSelectArgs,
+  type RawRoomMemberSelectByRoomIdAndUserIdArgs,
   type RawRoomMemberSelectCountResult,
   RawRoomMemberSelectCountResultSchema,
   type RawRoomMemberUpsertArgs,
@@ -68,10 +68,10 @@ export async function upsertRoomMember({
   return { data: parsed.data, error: null };
 }
 
-export async function selectRoomMember({
+export async function selectRoomMemberByRoomIdAndUserId({
   room_id,
   user_id,
-}: RawRoomMemberSelectArgs): Promise<DbResult<RawRoomMember>> {
+}: RawRoomMemberSelectByRoomIdAndUserIdArgs): Promise<DbResult<RawRoomMember>> {
   const supabase = await createServerClient();
 
   const { data, error } = await supabase
@@ -100,10 +100,10 @@ export async function selectRoomMember({
   return { data: parsed.data, error: null };
 }
 
-export async function selectRoomMemberExists({
+export async function selectRoomMemberExistsByRoomIdAndUserId({
   room_id,
   user_id,
-}: RawRoomMemberSelectArgs): Promise<DbResult<boolean>> {
+}: RawRoomMemberSelectByRoomIdAndUserIdArgs): Promise<DbResult<boolean>> {
   const supabase = await createServerClient();
 
   const { data, error } = await supabase
