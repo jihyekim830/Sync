@@ -44,7 +44,7 @@ export default async function Room({ params }: RoomPageProps) {
         aria-label="채팅방 사이드바"
         className="hidden min-w-90 w-90 shrink-0 overflow-x-hidden overflow-y-auto border-l bg-sidebar p-4 text-sidebar-foreground sm:block"
       >
-        <RoomDashboard />
+        <RoomDashboard roomId={roomId} />
       </aside>
     </div>
   );

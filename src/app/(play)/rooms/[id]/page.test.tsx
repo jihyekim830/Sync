@@ -27,6 +27,10 @@ vi.mock('@/features/send-room-message', () => ({
   MessageComposer: () => null,
 }));
 
+vi.mock('@/features/view-room-dashboard', () => ({
+  RoomDashboard: () => null,
+}));
+
 vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>();
 
