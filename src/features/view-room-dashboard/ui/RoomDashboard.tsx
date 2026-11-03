@@ -1,11 +1,12 @@
 'use client';
 
 import { UsersRound } from 'lucide-react';
-import { Suspense, useSyncExternalStore } from 'react';
+import { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 
 import { useRoomMembers } from '@/entities/room-member/api/useRoomMembers';
+import useIsClient from '@/shared/lib/useIsClient';
 import { Avatar } from '@/shared/ui/Avatar';
 import ErrorFallback from '@/shared/ui/ErrorFallback';
 
@@ -13,14 +14,11 @@ interface RoomDashboardProps {
   roomId: string;
 }
 
-const emptySubscribe = () => () => {};
-
 export default function RoomDashboard({ roomId }: RoomDashboardProps) {
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
+  // SSR 시 참여자 목록을 조회할 때 발생하는 URL 관련 오류를 피하기 위해
+  // SSR 시 스켈레톤을 내려주고, 클라이언트에서 Hydration 완료 후 참여자 목록을 렌더링합니다.
+  // API를 Next.js의 API Route로 구현해서 발생하는 문제로, 별도의 백엔드 서버가 구축되면 제거 가능합니다.
+  const isClient = useIsClient();
 
   return (
     <div className="grid w-full gap-4">
