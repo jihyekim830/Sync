@@ -4,11 +4,15 @@ import {
   type InfiniteData,
   infiniteQueryOptions,
   QueryClient,
+  queryOptions,
 } from '@tanstack/react-query';
 
 import { messageKeys } from '@/entities/message/api/query-keys';
 import { getMessages } from '@/entities/message/api/service.server';
 import { type MessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
+import { roomMemberKeys } from '@/entities/room-member/api/query-keys';
+import { getRoomMembers } from '@/entities/room-member/api/service.server';
+import { type RoomMembersSelectByRoomIdResult } from '@/entities/room-member/model/schema';
 import { MessageComposer } from '@/features/send-room-message';
 import { RoomDashboard } from '@/features/view-room-dashboard';
 import { RoomMessageList } from '@/features/view-room-message-list';
@@ -28,25 +32,31 @@ export default async function Room({ params }: RoomPageProps) {
   } = await supabase.auth.getUser();
 
   if (user) {
-    await queryClient.prefetchInfiniteQuery(getMessageQueryOptions(roomId, user.id));
+    await Promise.allSettled([
+      queryClient.prefetchInfiniteQuery(getMessageQueryOptions(roomId, user.id)),
+      queryClient.prefetchQuery(getRoomMemberQueryOptions(roomId)),
+    ]);
   }
 
   return (
-    <div className="flex flex-1 min-h-0 overflow-hidden">
-      <section aria-label="중앙 채팅 영역" className="flex flex-col flex-1 min-h-0 overflow-hidden">
-        <HydrationBoundary state={dehydrate(queryClient)}>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <section
+          aria-label="중앙 채팅 영역"
+          className="flex flex-col flex-1 min-h-0 overflow-hidden"
+        >
           {user && <RoomMessageList key={roomId} roomId={roomId} />}
-        </HydrationBoundary>
-        <MessageComposer roomId={roomId} />
-      </section>
+          <MessageComposer roomId={roomId} />
+        </section>
 
-      <aside
-        aria-label="채팅방 사이드바"
-        className="hidden min-w-90 w-90 shrink-0 overflow-x-hidden overflow-y-auto border-l bg-sidebar p-4 text-sidebar-foreground sm:block"
-      >
-        <RoomDashboard roomId={roomId} />
-      </aside>
-    </div>
+        <aside
+          aria-label="채팅방 사이드바"
+          className="hidden min-w-90 w-90 shrink-0 overflow-x-hidden overflow-y-auto border-l bg-sidebar p-4 text-sidebar-foreground sm:block"
+        >
+          <RoomDashboard roomId={roomId} />
+        </aside>
+      </div>
+    </HydrationBoundary>
   );
 }
 
@@ -64,5 +74,17 @@ function getMessageQueryOptions(roomId: string, userId: string) {
     queryFn: () => getMessages(roomId, userId),
     initialPageParam: undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+}
+
+function getRoomMemberQueryOptions(roomId: string) {
+  return queryOptions<
+    RoomMembersSelectByRoomIdResult,
+    AppError,
+    RoomMembersSelectByRoomIdResult,
+    ReturnType<typeof roomMemberKeys.list>
+  >({
+    queryKey: roomMemberKeys.list(roomId),
+    queryFn: () => getRoomMembers(roomId),
   });
 }
