@@ -12,7 +12,16 @@ import {
   MOCK_ROOM_MEMBER_NICKNAME,
   MOCK_ROOM_MEMBER_USER_ID,
 } from '@/entities/room-member/model/mock';
+import {
+  type RoomMemberPresenceState,
+  type RoomMemberPresenceUser,
+} from '@/entities/room-member/model/types';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/lib/test-utils';
+
+const mockUser: RoomMemberPresenceUser = {
+  id: MOCK_ROOM_MEMBER_USER_ID,
+  nickname: MOCK_ROOM_MEMBER_NICKNAME,
+};
 
 const MOCK_PRESENCE_1 = createMockRoomMemberPresencePayload({
   userId: MOCK_ROOM_MEMBER_USER_ID,
@@ -67,13 +76,12 @@ describe('useRoomMemberSubscription', () => {
   });
 
   describe('채널 구독 및 해제', () => {
-    it('방 ID와 사용자 ID로 채널을 구독하고 온라인 상태를 전송한다', () => {
+    it('방 ID와 사용자 정보로 채널을 구독하고 온라인 상태를 전송한다', () => {
       renderHook(
         () =>
           useRoomMemberSubscription({
             roomId: MOCK_ROOM_ID,
-            userId: MOCK_ROOM_MEMBER_USER_ID,
-            nickname: MOCK_ROOM_MEMBER_NICKNAME,
+            user: mockUser,
           }),
         { wrapper: createQueryWrapper(queryClient) },
       );
@@ -99,13 +107,27 @@ describe('useRoomMemberSubscription', () => {
       });
     });
 
+    it('사용자 정보가 없으면 채널을 구독하지 않아야 한다', () => {
+      const { result } = renderHook(
+        () =>
+          useRoomMemberSubscription({
+            roomId: MOCK_ROOM_ID,
+            user: null,
+          }),
+        { wrapper: createQueryWrapper(queryClient) },
+      );
+
+      expect(channel).not.toHaveBeenCalled();
+      expect(subscribe).not.toHaveBeenCalled();
+      expect(result.current.onlineMembers).toEqual({});
+    });
+
     it('언마운트 시 채널 구독을 해제한다', () => {
       const { unmount } = renderHook(
         () =>
           useRoomMemberSubscription({
             roomId: MOCK_ROOM_ID,
-            userId: MOCK_ROOM_MEMBER_USER_ID,
-            nickname: MOCK_ROOM_MEMBER_NICKNAME,
+            user: mockUser,
           }),
         { wrapper: createQueryWrapper(queryClient) },
       );
@@ -122,8 +144,7 @@ describe('useRoomMemberSubscription', () => {
         () =>
           useRoomMemberSubscription({
             roomId: MOCK_ROOM_ID,
-            userId: MOCK_ROOM_MEMBER_USER_ID,
-            nickname: MOCK_ROOM_MEMBER_NICKNAME,
+            user: mockUser,
           }),
         { wrapper: createQueryWrapper(queryClient) },
       );
@@ -154,8 +175,7 @@ describe('useRoomMemberSubscription', () => {
         () =>
           useRoomMemberSubscription({
             roomId: MOCK_ROOM_ID,
-            userId: MOCK_ROOM_MEMBER_USER_ID,
-            nickname: MOCK_ROOM_MEMBER_NICKNAME,
+            user: mockUser,
           }),
         { wrapper: createQueryWrapper(queryClient) },
       );
@@ -170,10 +190,12 @@ describe('useRoomMemberSubscription', () => {
         syncCallback?.();
       });
 
-      expect(result.current.onlineMembers).toEqual({
+      const expectedOnlineMembers: RoomMemberPresenceState = {
         [MOCK_ROOM_MEMBER_USER_ID]: MOCK_PRESENCE_1,
         [MOCK_ANOTHER_ROOM_MEMBER_USER_ID]: MOCK_PRESENCE_2,
-      });
+      };
+
+      expect(result.current.onlineMembers).toEqual(expectedOnlineMembers);
     });
   });
 });

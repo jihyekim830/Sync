@@ -7,29 +7,35 @@ import {
   type RoomMemberPresencePayload,
   RoomMemberPresencePayloadSchema,
 } from '@/entities/room-member/model/schema';
+import {
+  type RoomMemberPresenceState,
+  type RoomMemberPresenceUser,
+} from '@/entities/room-member/model/types';
 import { createBrowserClient } from '@/shared/lib/supabase/client';
 
 interface UseRoomMemberSubscriptionParams {
   roomId: string;
-  userId: string;
-  nickname: string;
+  user?: RoomMemberPresenceUser | null;
 }
 
 export default function useRoomMemberSubscription({
   roomId,
-  userId,
-  nickname,
+  user,
 }: UseRoomMemberSubscriptionParams) {
   const queryClient = useQueryClient();
-  const [onlineMembers, setOnlineMembers] = useState<Record<string, RoomMemberPresencePayload>>({});
+  const [onlineMembers, setOnlineMembers] = useState<RoomMemberPresenceState>({});
 
   useEffect(() => {
-    const channel = getRoomMemberChannel(roomId, userId);
+    if (!user) {
+      return;
+    }
+
+    const channel = getRoomMemberChannel(roomId, user.id);
 
     channel
       .on('presence', { event: 'sync' }, () => {
         const presenceState = channel.presenceState<RoomMemberPresencePayload>();
-        const nextOnlineMembers: Record<string, RoomMemberPresencePayload> = {};
+        const nextOnlineMembers: RoomMemberPresenceState = {};
 
         // presenceState의 각 항목은 동일 유저의 동시 접속 세션(다중 탭) 배열입니다.
         for (const [userId, sessions] of Object.entries(presenceState)) {
@@ -47,8 +53,8 @@ export default function useRoomMemberSubscription({
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           channel.track({
-            userId,
-            nickname,
+            userId: user.id,
+            nickname: user.nickname,
             onlineAt: new Date().toISOString(),
           });
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
@@ -59,7 +65,7 @@ export default function useRoomMemberSubscription({
     return () => {
       createBrowserClient().removeChannel(channel);
     };
-  }, [nickname, queryClient, roomId, userId]);
+  }, [queryClient, roomId, user]);
 
   return { onlineMembers };
 }
