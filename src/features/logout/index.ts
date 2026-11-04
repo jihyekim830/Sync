@@ -1,3 +1,3 @@
-import useLogout from '@/features/logout/lib/useLogout';
+import useLogout from '@/features/logout/api/useLogout';
 
 export { useLogout };

@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import { createMockUser } from '@/entities/user/model/mock';
 import { useUserStore } from '@/entities/user/model/store';
 import logoutAction from '@/features/logout/api/logoutAction';
-import useLogout from '@/features/logout/lib/useLogout';
+import useLogout from '@/features/logout/api/useLogout';
 import { INTERNAL_SERVER_ERROR } from '@/shared/model/error';
 import { toast } from '@/shared/ui/Toast';
 
