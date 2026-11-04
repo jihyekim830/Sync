@@ -2,7 +2,7 @@ import { useActionState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { type User } from '@/entities/user/model/schema';
+import { createMockUser } from '@/entities/user/model/mock';
 import { useUserStore } from '@/entities/user/model/store';
 import { MAX_NICKNAME_LENGTH, MIN_PASSWORD_LENGTH } from '@/features/signup/model/schema';
 import SignupForm from '@/features/signup/ui/SignupForm';
@@ -165,13 +165,7 @@ describe('SignupForm', () => {
     });
 
     it('회원가입 성공 시 대시보드 페이지로 이동해야 한다', () => {
-      const mockUser: User = {
-        id: 'user-123',
-        nickname: VALID_NICKNAME,
-        email: VALID_EMAIL,
-        profileImg: null,
-        createdAt: new Date(),
-      };
+      const mockUser = createMockUser({ nickname: VALID_NICKNAME, email: VALID_EMAIL });
 
       vi.mocked(useActionState).mockReturnValue([
         { status: 'success', data: mockUser, error: null },

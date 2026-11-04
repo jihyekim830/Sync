@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthApiError } from '@supabase/supabase-js';
 
 import { selectUserById } from '@/entities/user/api/db-queries';
+import { createMockRawUser } from '@/entities/user/model/mock';
 import { type User } from '@/entities/user/model/schema';
 import signupAction from '@/features/signup/api/signupAction';
 import { MAX_NICKNAME_LENGTH, MIN_PASSWORD_LENGTH } from '@/features/signup/model/schema';
@@ -18,13 +19,11 @@ const VALID_NICKNAME = 'testuser';
 const VALID_PASSWORD = 'password123!';
 const VALID_PASSWORD_CONFIRM = 'password123!';
 
-const MOCK_RAW_USER = {
-  id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+const MOCK_RAW_USER = createMockRawUser({
   nickname: VALID_NICKNAME,
   email: VALID_EMAIL,
-  profile_img: null,
   created_at: new Date('2026-01-01T00:00:00.000Z'),
-};
+});
 
 vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { selectUserById } from '@/entities/user/api/db-queries';
+import { createMockRawUser } from '@/entities/user/model/mock';
 import { type User } from '@/entities/user/model/schema';
 import loginAction from '@/features/login/api/loginAction';
 import { createServerClient } from '@/shared/lib/supabase/server';
@@ -14,13 +15,11 @@ import {
 const VALID_EMAIL = 'user@example.com';
 const VALID_PASSWORD = 'valid-password';
 
-const MOCK_RAW_USER = {
-  id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
-  nickname: 'testuser',
+const MOCK_RAW_USER = createMockRawUser({
   email: VALID_EMAIL,
   profile_img: 'https://example.com/avatar.png',
   created_at: new Date('2026-01-01T00:00:00.000Z'),
-};
+});
 
 vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),

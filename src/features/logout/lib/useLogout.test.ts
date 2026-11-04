@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 
+import { createMockUser } from '@/entities/user/model/mock';
 import { useUserStore } from '@/entities/user/model/store';
 import logoutAction from '@/features/logout/api/logoutAction';
 import useLogout from '@/features/logout/lib/useLogout';
@@ -31,13 +32,7 @@ vi.mock('@/shared/ui/Toast', () => ({
   },
 }));
 
-const MOCK_USER = {
-  id: 'user-123',
-  nickname: 'testuser',
-  email: 'test@example.com',
-  profileImg: null,
-  createdAt: new Date(),
-};
+const MOCK_USER = createMockUser();
 
 describe('useLogout', () => {
   beforeEach(() => {
