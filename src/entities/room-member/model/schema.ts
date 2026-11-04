@@ -37,6 +37,14 @@ export const RoomMemberWithUserSchema = RawRoomMemberWithUserSchema.transform((d
 }));
 export type RoomMemberWithUser = z.infer<typeof RoomMemberWithUserSchema>;
 
+// Room Member Presence Payload
+export const RoomMemberPresencePayloadSchema = z.object({
+  userId: z.uuid(),
+  nickname: z.string(),
+  onlineAt: z.iso.datetime(),
+});
+export type RoomMemberPresencePayload = z.infer<typeof RoomMemberPresencePayloadSchema>;
+
 // Room Member Select Count
 export const RawRoomMemberSelectCountResultSchema = z.object({
   count: z.int().nonnegative().nullable(),
