@@ -1,6 +1,7 @@
 'use client';
 
 import { ClipboardCopy, DoorOpen, Ellipsis, ListChecks, Menu, Play, Plus } from 'lucide-react';
+import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { RoomDashboard } from '@/features/view-room-dashboard';
@@ -11,6 +12,8 @@ import { Sheet } from '@/shared/ui/Sheet';
 const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
 
 export default function PlayHeader() {
+  const params = useParams<{ id: string }>();
+  const roomId = params?.id ?? '';
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -57,12 +60,12 @@ export default function PlayHeader() {
           open={isMobileSidebarOpen}
           onOpenChange={setIsMobileSidebarOpen}
           title="모바일 채팅방 사이드바"
-          srDescription="참여자 목록과 퀴즈 랭킹을 확인하는 사이드바입니다."
+          srDescription="참여자 목록을 확인하는 사이드바입니다."
           side="right"
           size="sm"
           contentClassName="sm:hidden"
         >
-          <RoomDashboard />
+          <RoomDashboard roomId={roomId} />
         </Sheet>
 
         <h1 className="min-w-0 flex-1 truncate px-1 text-center font-heading text-lg font-semibold sm:text-left sm:text-xl md:text-2xl">

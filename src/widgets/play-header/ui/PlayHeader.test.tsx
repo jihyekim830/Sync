@@ -3,6 +3,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { PlayHeader } from '@/widgets/play-header';
 
+vi.mock('@/features/view-room-dashboard', () => ({
+  RoomDashboard: () => <div data-testid="room-dashboard" />,
+}));
+
 const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
 
 function mockMatchMedia() {

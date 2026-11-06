@@ -1,0 +1,124 @@
+import { create } from 'zustand';
+import { type RealtimeChannel } from '@supabase/supabase-js';
+
+import { getRoomMemberChannel } from '@/entities/room-member/api/channel';
+import {
+  type RoomMemberPresencePayload,
+  RoomMemberPresencePayloadSchema,
+} from '@/entities/room-member/model/schema';
+import {
+  type RoomMemberChannelStatus,
+  type RoomMemberPresenceState,
+  type RoomMemberPresenceUser,
+} from '@/entities/room-member/model/types';
+import { createBrowserClient } from '@/shared/lib/supabase/client';
+
+interface RoomMemberChannelState {
+  channelStatus: RoomMemberChannelStatus;
+  onlineMembers: RoomMemberPresenceState;
+  channel: RealtimeChannel | null;
+  roomId: string | null;
+  refCount: number;
+
+  subscribe: (roomId: string, user: RoomMemberPresenceUser) => void;
+  unsubscribe: () => void;
+  reset: () => void;
+}
+
+export type RoomMemberChannelInitialState = Pick<
+  RoomMemberChannelState,
+  'channelStatus' | 'onlineMembers' | 'channel' | 'roomId' | 'refCount'
+>;
+
+export function createInitialRoomMemberChannelState(): RoomMemberChannelInitialState {
+  return {
+    channelStatus: 'IDLE',
+    onlineMembers: {},
+    channel: null,
+    roomId: null,
+    refCount: 0,
+  };
+}
+
+export const useRoomMemberChannelStore = create<RoomMemberChannelState>()((set, get) => ({
+  ...createInitialRoomMemberChannelState(),
+
+  subscribe: (roomId, user) => {
+    const { channel, roomId: currentRoomId, refCount } = get();
+
+    if (channel && currentRoomId === roomId) {
+      set({ refCount: refCount + 1 });
+      return;
+    }
+
+    if (channel) {
+      get().reset();
+    }
+
+    const newChannel = getRoomMemberChannel(roomId, user.id);
+    set({
+      channel: newChannel,
+      roomId,
+      refCount: 1,
+    });
+
+    newChannel
+      .on('presence', { event: 'sync' }, () => {
+        const presenceState = newChannel.presenceState<RoomMemberPresencePayload>();
+        const nextOnlineMembers: RoomMemberPresenceState = {};
+
+        // presenceState의 각 항목은 동일 유저의 동시 접속 세션(다중 탭) 배열입니다.
+        for (const [userId, sessions] of Object.entries(presenceState)) {
+          const session = sessions[0];
+          if (!session) continue;
+
+          const parsed = RoomMemberPresencePayloadSchema.safeParse(session);
+          if (parsed.success) {
+            nextOnlineMembers[userId] = parsed.data;
+          }
+        }
+
+        set({ onlineMembers: nextOnlineMembers });
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          newChannel.track({
+            userId: user.id,
+            nickname: user.nickname,
+            onlineAt: new Date().toISOString(),
+          });
+          set({ channelStatus: 'CONNECTED' });
+          return;
+        }
+
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          set({ channelStatus: 'ERROR' });
+        }
+      });
+  },
+
+  unsubscribe: () => {
+    const { channel, refCount } = get();
+
+    if (!channel) {
+      return;
+    }
+
+    if (refCount > 1) {
+      set({ refCount: refCount - 1 });
+      return;
+    }
+
+    get().reset();
+  },
+
+  reset: () => {
+    const { channel } = get();
+
+    if (channel) {
+      createBrowserClient().removeChannel(channel);
+    }
+
+    set(createInitialRoomMemberChannelState());
+  },
+}));

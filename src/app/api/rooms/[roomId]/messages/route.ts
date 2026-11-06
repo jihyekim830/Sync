@@ -12,7 +12,7 @@ import {
   type RawMessageWithUser,
 } from '@/entities/message/model/schema';
 import { RoomIdSchema } from '@/entities/room/model/schema';
-import { selectRoomMemberExists } from '@/entities/room-member/api/db-queries';
+import { selectRoomMemberExistsByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import {
   type ApiErrorResponse,
@@ -71,10 +71,11 @@ export async function GET(
     return NextResponse.json<ApiErrorResponse>({ error: ROOM_ID_INVALID_ERROR }, { status: 400 });
   }
 
-  const { data: hasMembership, error: membershipError } = await selectRoomMemberExists({
-    room_id: roomId,
-    user_id: user.id,
-  });
+  const { data: hasMembership, error: membershipError } =
+    await selectRoomMemberExistsByRoomIdAndUserId({
+      room_id: roomId,
+      user_id: user.id,
+    });
 
   if (membershipError) {
     console.error('[DB Error in membership check]:', {
@@ -160,10 +161,12 @@ export async function POST(
   if (!RoomIdSchema.safeParse(roomId).success) {
     return NextResponse.json<ApiErrorResponse>({ error: ROOM_ID_INVALID_ERROR }, { status: 400 });
   }
-  const { data: hasMembership, error: membershipError } = await selectRoomMemberExists({
-    room_id: roomId,
-    user_id: user.id,
-  });
+
+  const { data: hasMembership, error: membershipError } =
+    await selectRoomMemberExistsByRoomIdAndUserId({
+      room_id: roomId,
+      user_id: user.id,
+    });
 
   if (membershipError) {
     console.error('[DB Error in membership check]:', {

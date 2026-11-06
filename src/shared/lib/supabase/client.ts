@@ -7,7 +7,6 @@ export function createBrowserClient() {
     {
       auth: {
         autoRefreshToken: false,
-        persistSession: false,
       },
     },
   );

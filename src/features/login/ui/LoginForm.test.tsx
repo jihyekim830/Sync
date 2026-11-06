@@ -2,7 +2,7 @@ import { useActionState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { type User } from '@/entities/user/model/schema';
+import { createMockUser } from '@/entities/user/model/mock';
 import { useUserStore } from '@/entities/user/model/store';
 import LoginForm from '@/features/login/ui/LoginForm';
 import { ERROR_CODES } from '@/shared/model/error';
@@ -87,13 +87,7 @@ describe('LoginForm', () => {
     });
 
     it('로그인 성공 시 유저 정보를 스토어에 저장하고 대시보드로 리다이렉트한다', () => {
-      const mockUser: User = {
-        id: 'user-123',
-        nickname: 'testuser',
-        email: VALID_EMAIL,
-        profileImg: null,
-        createdAt: new Date(),
-      };
+      const mockUser = createMockUser({ email: VALID_EMAIL });
 
       vi.mocked(useActionState).mockReturnValue([
         { status: 'success', data: mockUser, error: null },

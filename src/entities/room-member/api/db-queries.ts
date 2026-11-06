@@ -1,9 +1,11 @@
 import {
   type RawRoomMember,
   RawRoomMemberSchema,
-  type RawRoomMemberSelectArgs,
+  type RawRoomMemberSelectByRoomIdAndUserIdArgs,
   type RawRoomMemberSelectCountResult,
   RawRoomMemberSelectCountResultSchema,
+  type RawRoomMembersSelectByRoomIdResult,
+  RawRoomMembersSelectByRoomIdResultSchema,
   type RawRoomMemberUpsertArgs,
   type RawRoomMemberUpsertResult,
   RawRoomMemberUpsertResultSchema,
@@ -68,10 +70,10 @@ export async function upsertRoomMember({
   return { data: parsed.data, error: null };
 }
 
-export async function selectRoomMember({
+export async function selectRoomMemberByRoomIdAndUserId({
   room_id,
   user_id,
-}: RawRoomMemberSelectArgs): Promise<DbResult<RawRoomMember>> {
+}: RawRoomMemberSelectByRoomIdAndUserIdArgs): Promise<DbResult<RawRoomMember>> {
   const supabase = await createServerClient();
 
   const { data, error } = await supabase
@@ -100,10 +102,10 @@ export async function selectRoomMember({
   return { data: parsed.data, error: null };
 }
 
-export async function selectRoomMemberExists({
+export async function selectRoomMemberExistsByRoomIdAndUserId({
   room_id,
   user_id,
-}: RawRoomMemberSelectArgs): Promise<DbResult<boolean>> {
+}: RawRoomMemberSelectByRoomIdAndUserIdArgs): Promise<DbResult<boolean>> {
   const supabase = await createServerClient();
 
   const { data, error } = await supabase
@@ -120,4 +122,30 @@ export async function selectRoomMemberExists({
     };
   }
   return { data: data !== null, error: null };
+}
+
+export async function selectRoomMembersByRoomId(
+  roomId: string,
+): Promise<DbResult<RawRoomMembersSelectByRoomIdResult>> {
+  const supabase = await createServerClient();
+
+  const { data, error } = await supabase
+    .from('room_members')
+    .select('room_id, user_id, joined_at, user:users(id, nickname, profile_img)')
+    .eq('room_id', roomId)
+    .order('joined_at', { ascending: true });
+
+  if (error) {
+    return {
+      data: null,
+      error: { code: error.code, message: error.message, details: error.details },
+    };
+  }
+
+  const parsed = RawRoomMembersSelectByRoomIdResultSchema.safeParse(data ?? []);
+  if (!parsed.success) {
+    return { data: null, error: ZOD_VALIDATION_ERROR };
+  }
+
+  return { data: parsed.data, error: null };
 }

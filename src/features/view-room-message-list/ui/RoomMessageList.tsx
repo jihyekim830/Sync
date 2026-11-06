@@ -1,7 +1,7 @@
 'use client';
 
 import { CircleArrowDown, ImageIcon } from 'lucide-react';
-import { Suspense, useRef, useSyncExternalStore } from 'react';
+import { Suspense, useRef } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 
@@ -12,6 +12,7 @@ import MessageBubble from '@/entities/message/ui/MessageBubble';
 import { useUserStore } from '@/entities/user/model/store';
 import useMessageListScroll from '@/features/view-room-message-list/lib/useMessageListScroll';
 import RoomMessageListSkeleton from '@/features/view-room-message-list/ui/RoomMessageListSkeleton';
+import useIsClient from '@/shared/lib/useIsClient';
 import { Button } from '@/shared/ui/Button';
 import ErrorFallback from '@/shared/ui/ErrorFallback';
 
@@ -19,16 +20,10 @@ interface RoomMessageListProps {
   roomId: string;
 }
 
-const emptySubscribe = () => () => {};
-
 export default function RoomMessageList({ roomId }: RoomMessageListProps) {
   // SSR 시 메시지 목록을 완성해서 내려주면 발생하는 스크롤 점프 현상을 방지하기 위해
   // SSR 시 스켈레톤을 내려주고, 클라이언트에서 Hydration 완료 후 메시지 목록을 렌더링합니다.
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
+  const isClient = useIsClient();
 
   if (!isClient) {
     return <RoomMessageListSkeleton />;

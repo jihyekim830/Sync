@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/rooms/[roomId]/images/route';
-import { selectRoomMemberExists } from '@/entities/room-member/api/db-queries';
+import { selectRoomMemberExistsByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import {
   AUTH_UNAUTHORIZED_ERROR,
@@ -18,7 +18,7 @@ vi.mock('@/entities/room-member/api/db-queries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/entities/room-member/api/db-queries')>();
   return {
     ...actual,
-    selectRoomMemberExists: vi.fn(),
+    selectRoomMemberExistsByRoomIdAndUserId: vi.fn(),
   };
 });
 
@@ -50,7 +50,10 @@ describe('POST /api/rooms/[roomId]/images', () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
 
     const response = await POST(
       new Request('http://localhost/api/rooms/not-a-uuid/images', { method: 'POST' }),
@@ -60,17 +63,17 @@ describe('POST /api/rooms/[roomId]/images', () => {
     expect(response.status).toBe(400);
     const body = await response.json();
     expect(body.error).toEqual(ROOM_ID_INVALID_ERROR);
-    expect(selectRoomMemberExists).not.toHaveBeenCalled();
+    expect(selectRoomMemberExistsByRoomIdAndUserId).not.toHaveBeenCalled();
   });
 
   it('방 멤버십 조회가 실패하면 500을 반환해야 한다', async () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
       data: null,
       error: { message: 'membership lookup failed' },
-    } as Awaited<ReturnType<typeof selectRoomMemberExists>>);
+    } as Awaited<ReturnType<typeof selectRoomMemberExistsByRoomIdAndUserId>>);
 
     const response = await POST(
       new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images', {
@@ -88,7 +91,10 @@ describe('POST /api/rooms/[roomId]/images', () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: false, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: false,
+      error: null,
+    });
 
     const response = await POST(
       new Request('http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images', {
@@ -108,7 +114,10 @@ describe('POST /api/rooms/[roomId]/images', () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
 
     const formData = new FormData();
     formData.set('image', 'this is text not a file');
@@ -132,7 +141,10 @@ describe('POST /api/rooms/[roomId]/images', () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
 
     const formData = new FormData();
     const req = new Request(
@@ -154,7 +166,10 @@ describe('POST /api/rooms/[roomId]/images', () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
 
     const formData = new FormData();
     formData.set('image', new File([], 'empty.png', { type: 'image/png' }));
@@ -177,7 +192,10 @@ describe('POST /api/rooms/[roomId]/images', () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
 
     const file = new File(['dummy content'], 'test.bmp', { type: 'image/bmp' });
     const formData = new FormData();
@@ -211,7 +229,10 @@ describe('POST /api/rooms/[roomId]/images', () => {
         from: vi.fn(() => ({ upload, getPublicUrl })),
       },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
 
     const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
     const formData = new FormData();
@@ -247,7 +268,10 @@ describe('POST /api/rooms/[roomId]/images', () => {
         from: vi.fn(() => ({ upload })),
       },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
 
     const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
     const formData = new FormData();
@@ -273,7 +297,10 @@ describe('POST /api/rooms/[roomId]/images', () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
 
     const largeFile = new File([new Uint8Array(6 * 1024 * 1024)], 'large.png', {
       type: 'image/png',
@@ -300,7 +327,10 @@ describe('POST /api/rooms/[roomId]/images', () => {
     vi.mocked(createServerClient).mockResolvedValue({
       auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'user-id' } }, error: null })) },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
 
     const req = new Request(
       'http://localhost/api/rooms/d3b07384-d113-4956-a5cc-9c6001d8985c/images',

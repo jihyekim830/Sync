@@ -6,7 +6,7 @@ import {
   MESSAGE_PAGE_SIZE,
   selectMessagesByRoomId,
 } from '@/entities/message/api/db-queries';
-import { selectRoomMemberExists } from '@/entities/room-member/api/db-queries';
+import { selectRoomMemberExistsByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import {
   AUTH_UNAUTHORIZED_ERROR,
@@ -38,7 +38,7 @@ vi.mock('@/entities/room-member/api/db-queries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/entities/room-member/api/db-queries')>();
   return {
     ...actual,
-    selectRoomMemberExists: vi.fn(),
+    selectRoomMemberExistsByRoomIdAndUserId: vi.fn(),
   };
 });
 
@@ -81,7 +81,10 @@ function createMockMessage(overrides?: { id?: string; content?: string; type?: '
 describe('GET /api/rooms/[roomId]/messages', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
   });
 
   it('로그인 유저가 없으면 401을 반환해야 한다', async () => {
@@ -107,13 +110,16 @@ describe('GET /api/rooms/[roomId]/messages', () => {
     expect(response.status).toBe(400);
     const body = await response.json();
     expect(body.error).toEqual(ROOM_ID_INVALID_ERROR);
-    expect(selectRoomMemberExists).not.toHaveBeenCalled();
+    expect(selectRoomMemberExistsByRoomIdAndUserId).not.toHaveBeenCalled();
     expect(selectMessagesByRoomId).not.toHaveBeenCalled();
   });
 
   it('채팅방 비참여 오류 발생 시 403을 반환해야 한다', async () => {
     mockUserSession('user-id');
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: false, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: false,
+      error: null,
+    });
 
     const response = await GET(new Request(`http://localhost/api/rooms/${mockRoomId}/messages`), {
       params: Promise.resolve({ roomId: mockRoomId }),
@@ -212,7 +218,10 @@ describe('POST /api/rooms/[roomId]/messages 권한 검증', () => {
   });
 
   it('방 비참여자는 403을 반환한다', async () => {
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: false, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: false,
+      error: null,
+    });
 
     const response = await POST(
       new Request(`http://localhost/api/rooms/${mockRoomId}/messages`, {
@@ -229,7 +238,7 @@ describe('POST /api/rooms/[roomId]/messages 권한 검증', () => {
   });
 
   it('방 참여 조회 DB 오류는 500을 반환한다', async () => {
-    vi.mocked(selectRoomMemberExists).mockResolvedValue(
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue(
       createDbErrorResult({ code: 'some-code', message: 'database unavailable' }),
     );
 
@@ -251,7 +260,10 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
     vi.resetAllMocks();
     process.env.NEXT_PUBLIC_SUPABASE_URL = mockSupabaseUrl;
     mockUserSession(mockUserId);
-    vi.mocked(selectRoomMemberExists).mockResolvedValue({ data: true, error: null });
+    vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
+      data: true,
+      error: null,
+    });
   });
 
   it('UUID 형식이 아닌 roomId는 DB 조회 없이 400을 반환해야 한다', async () => {
@@ -267,7 +279,7 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
     expect(response.status).toBe(400);
     const body = await response.json();
     expect(body.error).toEqual(ROOM_ID_INVALID_ERROR);
-    expect(vi.mocked(selectRoomMemberExists)).not.toHaveBeenCalled();
+    expect(vi.mocked(selectRoomMemberExistsByRoomIdAndUserId)).not.toHaveBeenCalled();
   });
 
   it('유효하지 않은 JSON 본문을 받으면 400을 반환해야 한다', async () => {
