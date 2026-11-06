@@ -37,5 +37,5 @@ export default function useRoomMemberSubscription({
     }
   }, [channelStatus, queryClient, roomId]);
 
-  return { onlineMembers };
+  return { onlineMembers, channelStatus };
 }
