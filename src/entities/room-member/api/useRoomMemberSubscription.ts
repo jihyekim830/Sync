@@ -1,17 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { getRoomMemberChannel } from '@/entities/room-member/api/channel';
 import { roomMemberKeys } from '@/entities/room-member/api/query-keys';
-import {
-  type RoomMemberPresencePayload,
-  RoomMemberPresencePayloadSchema,
-} from '@/entities/room-member/model/schema';
-import {
-  type RoomMemberPresenceState,
-  type RoomMemberPresenceUser,
-} from '@/entities/room-member/model/types';
-import { createBrowserClient } from '@/shared/lib/supabase/client';
+import { useRoomMemberChannelStore } from '@/entities/room-member/model/store';
+import { type RoomMemberPresenceUser } from '@/entities/room-member/model/types';
 
 interface UseRoomMemberSubscriptionParams {
   roomId: string;
@@ -23,49 +15,27 @@ export default function useRoomMemberSubscription({
   user,
 }: UseRoomMemberSubscriptionParams) {
   const queryClient = useQueryClient();
-  const [onlineMembers, setOnlineMembers] = useState<RoomMemberPresenceState>({});
+
+  const channelStatus = useRoomMemberChannelStore((state) => state.channelStatus);
+  const onlineMembers = useRoomMemberChannelStore((state) => state.onlineMembers);
+  const subscribe = useRoomMemberChannelStore((state) => state.subscribe);
+  const unsubscribe = useRoomMemberChannelStore((state) => state.unsubscribe);
 
   useEffect(() => {
     if (!user) {
       return;
     }
 
-    const channel = getRoomMemberChannel(roomId, user.id);
+    subscribe(roomId, user);
 
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        const presenceState = channel.presenceState<RoomMemberPresencePayload>();
-        const nextOnlineMembers: RoomMemberPresenceState = {};
+    return () => unsubscribe();
+  }, [roomId, user, subscribe, unsubscribe]);
 
-        // presenceState의 각 항목은 동일 유저의 동시 접속 세션(다중 탭) 배열입니다.
-        for (const [userId, sessions] of Object.entries(presenceState)) {
-          const session = sessions[0];
-          if (!session) continue;
-
-          const parsed = RoomMemberPresencePayloadSchema.safeParse(session);
-          if (parsed.success) {
-            nextOnlineMembers[userId] = parsed.data;
-          }
-        }
-
-        setOnlineMembers(nextOnlineMembers);
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          channel.track({
-            userId: user.id,
-            nickname: user.nickname,
-            onlineAt: new Date().toISOString(),
-          });
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          queryClient.invalidateQueries({ queryKey: roomMemberKeys.list(roomId) });
-        }
-      });
-
-    return () => {
-      createBrowserClient().removeChannel(channel);
-    };
-  }, [queryClient, roomId, user]);
+  useEffect(() => {
+    if (channelStatus === 'ERROR') {
+      queryClient.invalidateQueries({ queryKey: roomMemberKeys.list(roomId) });
+    }
+  }, [channelStatus, queryClient, roomId]);
 
   return { onlineMembers };
 }
