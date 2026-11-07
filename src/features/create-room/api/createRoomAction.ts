@@ -4,9 +4,9 @@ import { nanoid } from 'nanoid';
 
 import { insertRoom } from '@/entities/room/api/db-queries';
 import { type RoomInsertResult } from '@/entities/room/model/schema';
-import { createServerClient } from '@/shared/lib/supabase/server';
+import { getAuthenticatedUser } from '@/shared/api/auth';
 import { type ActionState } from '@/shared/model/action';
-import { AUTH_UNAUTHORIZED_ERROR, ERROR_CODES, INTERNAL_SERVER_ERROR } from '@/shared/model/error';
+import { ERROR_CODES, INTERNAL_SERVER_ERROR } from '@/shared/model/error';
 
 const ERROR_MESSAGE = {
   room_name: '채팅방 이름을 입력해 주세요.',
@@ -28,15 +28,12 @@ export default async function createRoomAction(
     };
   }
 
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
+  const { user, error: authError } = await getAuthenticatedUser();
+  if (authError) {
     return {
       status: 'error',
       data: null,
-      error: AUTH_UNAUTHORIZED_ERROR,
+      error: authError,
     };
   }
 

@@ -5,10 +5,10 @@ import {
   selectRoomMemberExistsByRoomIdAndUserId,
   selectRoomMembersByRoomId,
 } from '@/entities/room-member/api/db-queries';
-import { createServerClient } from '@/shared/lib/supabase/server';
+import { getAuthenticatedUser } from '@/shared/api/auth';
 import {
   type ApiErrorResponse,
-  AUTH_UNAUTHORIZED_ERROR,
+  ERROR_CODES,
   INTERNAL_SERVER_ERROR,
   ROOM_ID_INVALID_ERROR,
   ROOM_MEMBER_NOT_FOUND_ERROR,
@@ -18,13 +18,11 @@ export async function GET(
   _request: NextRequest | Request,
   context: { params: Promise<{ roomId: string }> },
 ) {
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, error } = await getAuthenticatedUser();
 
-  if (!user) {
-    return NextResponse.json<ApiErrorResponse>({ error: AUTH_UNAUTHORIZED_ERROR }, { status: 401 });
+  if (error) {
+    const status = error.code === ERROR_CODES.AUTH.UNAUTHORIZED ? 401 : 500;
+    return NextResponse.json<ApiErrorResponse>({ error }, { status });
   }
 
   const { roomId } = await context.params;

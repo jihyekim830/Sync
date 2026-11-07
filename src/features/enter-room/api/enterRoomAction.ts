@@ -3,10 +3,9 @@
 import { selectRoomByInviteCode } from '@/entities/room/api/db-queries';
 import { type RoomEnterResult } from '@/entities/room/model/schema';
 import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/db-queries';
-import { createServerClient } from '@/shared/lib/supabase/server';
+import { getAuthenticatedUser } from '@/shared/api/auth';
 import { type ActionState } from '@/shared/model/action';
 import {
-  AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
   INTERNAL_SERVER_ERROR,
   ROOM_COMPLETED_ERROR,
@@ -34,15 +33,12 @@ export default async function enterRoomAction(
     };
   }
 
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
+  const { user, error: authError } = await getAuthenticatedUser();
+  if (authError) {
     return {
       status: 'error',
       data: null,
-      error: AUTH_UNAUTHORIZED_ERROR,
+      error: authError,
     };
   }
 

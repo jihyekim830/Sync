@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { GET } from '@/app/api/rooms/[roomId]/members/route';
 import {
@@ -33,7 +34,7 @@ function mockUserSession(userId: string | null) {
     auth: {
       getUser: vi.fn(async () => ({
         data: { user: userId ? { id: userId } : null },
-        error: null,
+        error: userId ? null : new AuthSessionMissingError(),
       })),
     },
   } as unknown as Awaited<ReturnType<typeof createServerClient>>);

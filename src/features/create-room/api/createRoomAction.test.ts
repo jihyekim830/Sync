@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { insertRoom } from '@/entities/room/api/db-queries';
 import { type RoomInsertResult } from '@/entities/room/model/schema';
@@ -58,7 +59,10 @@ describe('createRoomAction', () => {
   it('로그인하지 않았으면 에러를 반환해야 한다', async () => {
     vi.mocked(createServerClient).mockResolvedValueOnce({
       auth: {
-        getUser: vi.fn(async () => ({ data: { user: null }, error: null })),
+        getUser: vi.fn(async () => ({
+          data: { user: null },
+          error: new AuthSessionMissingError(),
+        })),
       },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
 

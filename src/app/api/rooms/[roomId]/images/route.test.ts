@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { POST } from '@/app/api/rooms/[roomId]/images/route';
 import { selectRoomMemberExistsByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
@@ -6,6 +7,7 @@ import { createServerClient } from '@/shared/lib/supabase/server';
 import {
   AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
+  INTERNAL_SERVER_ERROR,
   ROOM_ID_INVALID_ERROR,
   ROOM_MEMBER_NOT_FOUND_ERROR,
 } from '@/shared/model/error';
@@ -29,7 +31,12 @@ describe('POST /api/rooms/[roomId]/images', () => {
 
   it('로그인 유저가 없으면 401을 반환해야 한다', async () => {
     vi.mocked(createServerClient).mockResolvedValue({
-      auth: { getUser: vi.fn(async () => ({ data: { user: null }, error: null })) },
+      auth: {
+        getUser: vi.fn(async () => ({
+          data: { user: null },
+          error: new AuthSessionMissingError(),
+        })),
+      },
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
 
     const response = await POST(
@@ -84,7 +91,7 @@ describe('POST /api/rooms/[roomId]/images', () => {
 
     expect(response.status).toBe(500);
     const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.DATABASE_ERROR);
+    expect(body.error).toEqual(INTERNAL_SERVER_ERROR);
   });
 
   it('방 멤버가 아니면 403을 반환해야 한다', async () => {
@@ -289,7 +296,7 @@ describe('POST /api/rooms/[roomId]/images', () => {
 
     expect(response.status).toBe(500);
     const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.DATABASE_ERROR);
+    expect(body.error).toEqual(INTERNAL_SERVER_ERROR);
     expect(upload).toHaveBeenCalledOnce();
   });
 

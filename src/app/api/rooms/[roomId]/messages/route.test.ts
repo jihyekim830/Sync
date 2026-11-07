@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { GET, POST } from '@/app/api/rooms/[roomId]/messages/route';
 import {
@@ -11,6 +12,7 @@ import { createServerClient } from '@/shared/lib/supabase/server';
 import {
   AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
+  INTERNAL_SERVER_ERROR,
   MESSAGE_CONTENT_INVALID_ERROR,
   MESSAGE_ID_CONFLICT_ERROR,
   MESSAGE_ID_INVALID_ERROR,
@@ -52,7 +54,7 @@ function mockUserSession(userId: string | null) {
     auth: {
       getUser: vi.fn(async () => ({
         data: { user: userId ? { id: userId } : null },
-        error: null,
+        error: userId ? null : new AuthSessionMissingError(),
       })),
     },
   } as unknown as Awaited<ReturnType<typeof createServerClient>>);
@@ -179,7 +181,7 @@ describe('GET /api/rooms/[roomId]/messages', () => {
     expect(body.messages.length).toBe(testSize);
   });
 
-  it('기타 데이터베이스 에러 발생 시 500을 반환하고 DATABASE_ERROR로 매핑해야 한다', async () => {
+  it('기타 데이터베이스 에러 발생 시 500을 반환해야 한다', async () => {
     mockUserSession('user-id');
     vi.mocked(selectMessagesByRoomId).mockResolvedValue(
       createDbErrorResult({ code: 'PGRST_SOME_RAW_ERROR', details: 'connection timeout' }),
@@ -191,7 +193,7 @@ describe('GET /api/rooms/[roomId]/messages', () => {
 
     expect(response.status).toBe(500);
     const body = await response.json();
-    expect(body.error.code).toBe(ERROR_CODES.SYSTEM.DATABASE_ERROR);
+    expect(body.error).toEqual(INTERNAL_SERVER_ERROR);
   });
 });
 
@@ -252,6 +254,7 @@ describe('POST /api/rooms/[roomId]/messages 권한 검증', () => {
     );
 
     expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: INTERNAL_SERVER_ERROR });
   });
 });
 
@@ -558,5 +561,6 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
     );
 
     expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: INTERNAL_SERVER_ERROR });
   });
 });
