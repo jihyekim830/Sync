@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { RoomIdSchema } from '@/entities/room/model/schema';
 import { selectRoomMemberExistsByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
+import { getAuthenticatedUser } from '@/shared/api/auth';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import {
   type ApiErrorResponse,
-  AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
+  INTERNAL_SERVER_ERROR,
   ROOM_ID_INVALID_ERROR,
   ROOM_MEMBER_NOT_FOUND_ERROR,
 } from '@/shared/model/error';
@@ -25,13 +26,11 @@ export async function POST(
   request: NextRequest | Request,
   context: { params: Promise<{ roomId: string }> },
 ) {
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, error } = await getAuthenticatedUser();
 
-  if (!user) {
-    return NextResponse.json<ApiErrorResponse>({ error: AUTH_UNAUTHORIZED_ERROR }, { status: 401 });
+  if (error) {
+    const status = error.code === ERROR_CODES.AUTH.UNAUTHORIZED ? 401 : 500;
+    return NextResponse.json<ApiErrorResponse>({ error }, { status });
   }
 
   const { roomId } = await context.params;
@@ -52,16 +51,7 @@ export async function POST(
       userId: user.id,
       error: membershipError,
     });
-
-    return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.SYSTEM.DATABASE_ERROR,
-          message: '이미지를 업로드하지 못했습니다.',
-        },
-      },
-      { status: 500 },
-    );
+    return NextResponse.json<ApiErrorResponse>({ error: INTERNAL_SERVER_ERROR }, { status: 500 });
   }
 
   if (!hasMembership) {
@@ -113,6 +103,7 @@ export async function POST(
     );
   }
 
+  const supabase = await createServerClient();
   const uploadPath = `${roomId}/${crypto.randomUUID()}.${fileExtension}`;
   const { error: uploadError } = await supabase.storage.from('messages').upload(uploadPath, image, {
     contentType: image.type,
@@ -127,16 +118,7 @@ export async function POST(
       size: image.size,
       error: uploadError,
     });
-
-    return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.SYSTEM.DATABASE_ERROR,
-          message: '이미지를 업로드하지 못했습니다.',
-        },
-      },
-      { status: 500 },
-    );
+    return NextResponse.json<ApiErrorResponse>({ error: INTERNAL_SERVER_ERROR }, { status: 500 });
   }
 
   const {

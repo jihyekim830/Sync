@@ -13,11 +13,11 @@ import {
 } from '@/entities/message/model/schema';
 import { RoomIdSchema } from '@/entities/room/model/schema';
 import { selectRoomMemberExistsByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
-import { createServerClient } from '@/shared/lib/supabase/server';
+import { getAuthenticatedUser } from '@/shared/api/auth';
 import {
   type ApiErrorResponse,
-  AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
+  INTERNAL_SERVER_ERROR,
   MESSAGE_CONTENT_INVALID_ERROR,
   MESSAGE_ID_CONFLICT_ERROR,
   MESSAGE_ID_INVALID_ERROR,
@@ -52,17 +52,16 @@ function isValidMessageImageUrl(content: string, roomId: string) {
     return false;
   }
 }
+
 export async function GET(
   request: NextRequest | Request,
   context: { params: Promise<{ roomId: string }> },
 ) {
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, error } = await getAuthenticatedUser();
 
-  if (!user) {
-    return NextResponse.json<ApiErrorResponse>({ error: AUTH_UNAUTHORIZED_ERROR }, { status: 401 });
+  if (error) {
+    const status = error.code === ERROR_CODES.AUTH.UNAUTHORIZED ? 401 : 500;
+    return NextResponse.json<ApiErrorResponse>({ error }, { status });
   }
 
   const { roomId } = await context.params;
@@ -83,15 +82,7 @@ export async function GET(
       userId: user.id,
       error: membershipError,
     });
-    return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.SYSTEM.DATABASE_ERROR,
-          message: '메시지를 불러오는 중 오류가 발생했습니다.',
-        },
-      },
-      { status: 500 },
-    );
+    return NextResponse.json<ApiErrorResponse>({ error: INTERNAL_SERVER_ERROR }, { status: 500 });
   }
 
   if (!hasMembership) {
@@ -103,28 +94,20 @@ export async function GET(
 
   const url = new URL(request.url);
   const cursor = url.searchParams.get('cursor') ?? undefined;
-  const { data, error } = await selectMessagesByRoomId({
+  const { data, error: dbError } = await selectMessagesByRoomId({
     room_id: roomId,
     user_id: user.id,
     cursor,
   });
 
-  if (error || !data) {
+  if (dbError) {
     console.error('[DB Error in fetching messages]:', {
       roomId,
       userId: user.id,
       cursor,
-      error: error ?? 'Query returned null data without error',
+      error: dbError,
     });
-    return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.SYSTEM.DATABASE_ERROR,
-          message: '메시지를 불러오는 중 오류가 발생했습니다.',
-        },
-      },
-      { status: 500 },
-    );
+    return NextResponse.json<ApiErrorResponse>({ error: INTERNAL_SERVER_ERROR }, { status: 500 });
   }
 
   const has_more = data.length > MESSAGE_PAGE_SIZE;
@@ -147,13 +130,11 @@ export async function POST(
   request: NextRequest | Request,
   context: { params: Promise<{ roomId: string }> },
 ) {
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, error } = await getAuthenticatedUser();
 
-  if (!user) {
-    return NextResponse.json<ApiErrorResponse>({ error: AUTH_UNAUTHORIZED_ERROR }, { status: 401 });
+  if (error) {
+    const status = error.code === ERROR_CODES.AUTH.UNAUTHORIZED ? 401 : 500;
+    return NextResponse.json<ApiErrorResponse>({ error }, { status });
   }
 
   const { roomId } = await context.params;
@@ -174,16 +155,7 @@ export async function POST(
       userId: user.id,
       error: membershipError,
     });
-
-    return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code: ERROR_CODES.SYSTEM.DATABASE_ERROR,
-          message: '메시지를 전송하지 못했습니다.',
-        },
-      },
-      { status: 500 },
-    );
+    return NextResponse.json<ApiErrorResponse>({ error: INTERNAL_SERVER_ERROR }, { status: 500 });
   }
 
   if (!hasMembership) {
@@ -245,7 +217,7 @@ export async function POST(
     );
   }
 
-  const { data, error } = await insertMessage({
+  const { data, error: insertError } = await insertMessage({
     id,
     room_id: roomId,
     user_id: user.id,
@@ -253,7 +225,7 @@ export async function POST(
     type,
   });
 
-  if (error?.code === ERROR_CODES.MESSAGE.ID_CONFLICT) {
+  if (insertError?.code === ERROR_CODES.MESSAGE.ID_CONFLICT) {
     const { data: existingMessage, error: existingMessageError } = await selectMessageById({
       id,
       room_id: roomId,
@@ -267,16 +239,7 @@ export async function POST(
         userId: user.id,
         error: existingMessageError,
       });
-
-      return NextResponse.json<ApiErrorResponse>(
-        {
-          error: {
-            code: ERROR_CODES.SYSTEM.DATABASE_ERROR,
-            message: '메시지를 전송하지 못했습니다.',
-          },
-        },
-        { status: 500 },
-      );
+      return NextResponse.json<ApiErrorResponse>({ error: INTERNAL_SERVER_ERROR }, { status: 500 });
     }
 
     if (existingMessage && existingMessage.type === type && existingMessage.content === content) {
@@ -289,30 +252,15 @@ export async function POST(
     );
   }
 
-  if (error || !data) {
-    const code =
-      error?.code === ERROR_CODES.SYSTEM.ZOD_VALIDATION_ERROR
-        ? ERROR_CODES.SYSTEM.ZOD_VALIDATION_ERROR
-        : ERROR_CODES.SYSTEM.DATABASE_ERROR;
-
+  if (insertError) {
     console.error('[DB Error in sending message]:', {
       messageId: id,
       roomId,
       userId: user.id,
       type,
-      code,
-      error: error ?? 'Insert returned null data without error',
+      error: insertError,
     });
-
-    return NextResponse.json<ApiErrorResponse>(
-      {
-        error: {
-          code,
-          message: '메시지를 전송하지 못했습니다.',
-        },
-      },
-      { status: 500 },
-    );
+    return NextResponse.json<ApiErrorResponse>({ error: INTERNAL_SERVER_ERROR }, { status: 500 });
   }
 
   return NextResponse.json<RawMessageWithUser>(data, { status: 201 });
