@@ -16,3 +16,9 @@ export type GetAuthenticatedUserResult =
       user: null;
       error: AuthError;
     };
+
+export const AUTH_REDIRECT_REASON = {
+  SESSION_EXPIRED: 'session_expired',
+} as const;
+
+export type AuthRedirectReason = (typeof AUTH_REDIRECT_REASON)[keyof typeof AUTH_REDIRECT_REASON];
