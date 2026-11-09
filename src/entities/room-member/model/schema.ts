@@ -1,9 +1,15 @@
 import z from 'zod';
 
+export const RoomMemberRoomIdSchema = z.uuid();
+export type RoomMemberRoomId = z.infer<typeof RoomMemberRoomIdSchema>;
+
+export const RoomMemberUserIdSchema = z.uuid();
+export type RoomMemberUserId = z.infer<typeof RoomMemberUserIdSchema>;
+
 // Room Member
 export const RawRoomMemberSchema = z.object({
-  room_id: z.uuid(),
-  user_id: z.uuid(),
+  room_id: RoomMemberRoomIdSchema,
+  user_id: RoomMemberUserIdSchema,
   joined_at: z.coerce.date(),
 });
 export type RawRoomMember = z.infer<typeof RawRoomMemberSchema>;
@@ -18,7 +24,7 @@ export type RoomMember = z.infer<typeof RoomMemberSchema>;
 // Room Member With User
 export const RawRoomMemberWithUserSchema = RawRoomMemberSchema.extend({
   user: z.object({
-    id: z.uuid(),
+    id: RoomMemberUserIdSchema,
     nickname: z.string(),
     profile_img: z.string().nullable(),
   }),
@@ -39,7 +45,7 @@ export type RoomMemberWithUser = z.infer<typeof RoomMemberWithUserSchema>;
 
 // Room Member Presence Payload
 export const RoomMemberPresencePayloadSchema = z.object({
-  userId: z.uuid(),
+  userId: RoomMemberUserIdSchema,
   nickname: z.string(),
   onlineAt: z.iso.datetime(),
 });

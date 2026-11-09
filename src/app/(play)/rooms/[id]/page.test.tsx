@@ -4,11 +4,17 @@ import { render, screen } from '@testing-library/react';
 
 import Room from '@/app/(play)/rooms/[id]/page';
 import { getMessages } from '@/entities/message/api/service.server';
-import { getRoomMembers } from '@/entities/room-member/api/service.server';
-import { createServerClient } from '@/shared/lib/supabase/server';
+import { getRoomMembers, verifyRoomMember } from '@/entities/room-member/api/service.server';
+import { MOCK_ROOM_ID, MOCK_ROOM_MEMBER_USER_ID } from '@/entities/room-member/model/mock';
+import { ROOM_ID_INVALID_ERROR } from '@/shared/model/error';
 
-const MOCK_ROOM_ID = 'room-1';
-const MOCK_USER_ID = 'user-1';
+const mockRedirect = vi.fn((url: string) => {
+  throw new Error(`NEXT_REDIRECT: ${url}`);
+});
+
+vi.mock('next/navigation', () => ({
+  redirect: (url: string) => mockRedirect(url),
+}));
 
 vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>();
@@ -24,10 +30,7 @@ vi.mock('@/entities/message/api/service.server', () => ({
 
 vi.mock('@/entities/room-member/api/service.server', () => ({
   getRoomMembers: vi.fn(),
-}));
-
-vi.mock('@/shared/lib/supabase/server', () => ({
-  createServerClient: vi.fn(),
+  verifyRoomMember: vi.fn(),
 }));
 
 vi.mock('@/features/view-room-message-list', () => ({
@@ -45,11 +48,10 @@ vi.mock('@/features/view-room-dashboard', () => ({
 describe('Room', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(createServerClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: MOCK_USER_ID } } }),
-      },
-    } as never);
+    vi.mocked(verifyRoomMember).mockResolvedValue({
+      verified: true,
+      user: { id: MOCK_ROOM_MEMBER_USER_ID } as never,
+    });
     vi.mocked(getMessages).mockResolvedValue({
       messages: [],
       nextCursor: null,
@@ -58,11 +60,25 @@ describe('Room', () => {
     vi.mocked(getRoomMembers).mockResolvedValue([]);
   });
 
+  describe('접근 권한 검증 및 리다이렉트', () => {
+    it('접근 권한이 없으면 다른 페이지로 리다이렉트한다', async () => {
+      vi.mocked(verifyRoomMember).mockResolvedValue({
+        verified: false,
+        redirectUrl: '/dashboard',
+        error: ROOM_ID_INVALID_ERROR,
+      });
+
+      await expect(Room({ params: Promise.resolve({ id: MOCK_ROOM_ID }) })).rejects.toThrow();
+
+      expect(mockRedirect).toHaveBeenCalledWith('/dashboard');
+    });
+  });
+
   describe('데이터 prefetch', () => {
     it('메시지 목록을 prefetch한다', async () => {
       render(await Room({ params: Promise.resolve({ id: MOCK_ROOM_ID }) }));
 
-      expect(getMessages).toHaveBeenCalledWith(MOCK_ROOM_ID, MOCK_USER_ID);
+      expect(getMessages).toHaveBeenCalledWith(MOCK_ROOM_ID, MOCK_ROOM_MEMBER_USER_ID);
     });
 
     it('참여자 목록을 prefetch한다', async () => {

@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import {
   dehydrate,
   HydrationBoundary,
@@ -11,12 +12,11 @@ import { messageKeys } from '@/entities/message/api/query-keys';
 import { getMessages } from '@/entities/message/api/service.server';
 import { type MessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
 import { roomMemberKeys } from '@/entities/room-member/api/query-keys';
-import { getRoomMembers } from '@/entities/room-member/api/service.server';
+import { getRoomMembers, verifyRoomMember } from '@/entities/room-member/api/service.server';
 import { type RoomMembersSelectByRoomIdResult } from '@/entities/room-member/model/schema';
 import { MessageComposer } from '@/features/send-room-message';
 import { RoomDashboard } from '@/features/view-room-dashboard';
 import { RoomMessageList } from '@/features/view-room-message-list';
-import { createServerClient } from '@/shared/lib/supabase/server';
 import { AppError } from '@/shared/model/error';
 
 interface RoomPageProps {
@@ -25,18 +25,19 @@ interface RoomPageProps {
 
 export default async function Room({ params }: RoomPageProps) {
   const { id: roomId } = await params;
-  const queryClient = new QueryClient();
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
-  if (user) {
-    await Promise.allSettled([
-      queryClient.prefetchInfiniteQuery(getMessageQueryOptions(roomId, user.id)),
-      queryClient.prefetchQuery(getRoomMemberQueryOptions(roomId)),
-    ]);
+  const verificationResult = await verifyRoomMember(roomId);
+  if (!verificationResult.verified) {
+    redirect(verificationResult.redirectUrl);
   }
+
+  const { user } = verificationResult;
+  const queryClient = new QueryClient();
+
+  await Promise.allSettled([
+    queryClient.prefetchInfiniteQuery(getMessageQueryOptions(roomId, user.id)),
+    queryClient.prefetchQuery(getRoomMemberQueryOptions(roomId)),
+  ]);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
@@ -45,7 +46,7 @@ export default async function Room({ params }: RoomPageProps) {
           aria-label="중앙 채팅 영역"
           className="flex flex-col flex-1 min-h-0 overflow-hidden"
         >
-          {user && <RoomMessageList key={roomId} roomId={roomId} />}
+          <RoomMessageList key={roomId} roomId={roomId} />
           <MessageComposer roomId={roomId} />
         </section>
 
