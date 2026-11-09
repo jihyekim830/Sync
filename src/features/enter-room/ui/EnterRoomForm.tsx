@@ -20,7 +20,7 @@ export default function EnterRoomForm() {
 
   useEffect(() => {
     if (state.status === 'success' && state.data) {
-      router.push(`/room/${state.data.id}`);
+      router.push(`/rooms/${state.data.id}`);
     }
 
     if (state.status === 'error' && state.error.code === ERROR_CODES.AUTH.UNAUTHORIZED) {

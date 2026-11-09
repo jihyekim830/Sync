@@ -57,7 +57,7 @@ describe('EnterRoomForm', () => {
 
     render(<EnterRoomForm />);
 
-    expect(push).toHaveBeenCalledWith(`/room/${roomId}`);
+    expect(push).toHaveBeenCalledWith(`/rooms/${roomId}`);
   });
 
   it('비로그인 유저가 채팅방 입장을 시도하면 로그인 페이지로 리다이렉트해야 한다', () => {
