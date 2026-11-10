@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 
-import { createMockUser } from '@/entities/user/model/mock';
-import { useUserStore } from '@/entities/user/model/store';
 import logoutAction from '@/features/logout/api/logoutAction';
 import useLogout from '@/features/logout/api/useLogout';
 import { INTERNAL_SERVER_ERROR } from '@/shared/model/error';
@@ -15,11 +13,9 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-const mockQueryClientClear = vi.fn();
-vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: () => ({
-    clear: mockQueryClientClear,
-  }),
+const mockClearClientState = vi.fn();
+vi.mock('@/features/logout/model/clearClientState', () => ({
+  default: () => mockClearClientState(),
 }));
 
 vi.mock('@/features/logout/api/logoutAction', () => ({
@@ -32,12 +28,9 @@ vi.mock('@/shared/ui/Toast', () => ({
   },
 }));
 
-const MOCK_USER = createMockUser();
-
 describe('useLogout', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useUserStore.setState({ user: MOCK_USER });
   });
 
   describe('로그아웃 성공', () => {
@@ -49,27 +42,17 @@ describe('useLogout', () => {
       });
     });
 
-    it('유저 상태 스토어를 초기화해야 한다', async () => {
+    it('클라이언트 상태를 초기화해야 한다', async () => {
       const { result } = renderHook(() => useLogout());
 
       await act(async () => {
         result.current.logout();
       });
 
-      expect(useUserStore.getState().user).toBeNull();
+      expect(mockClearClientState).toHaveBeenCalledTimes(1);
     });
 
-    it('TanStack Query 캐시를 초기화해야 한다', async () => {
-      const { result } = renderHook(() => useLogout());
-
-      await act(async () => {
-        result.current.logout();
-      });
-
-      expect(mockQueryClientClear).toHaveBeenCalledTimes(1);
-    });
-
-    it('로그인 페이지(/login)로 리다이렉트해야 한다', async () => {
+    it('로그인 페이지로 리다이렉트해야 한다', async () => {
       const { result } = renderHook(() => useLogout());
 
       await act(async () => {
@@ -89,7 +72,7 @@ describe('useLogout', () => {
       });
     });
 
-    it('로그아웃 액션 실패 시 오류 토스트 메시지를 표시해야 한다', async () => {
+    it('오류 토스트를 표시해야 한다', async () => {
       const { result } = renderHook(() => useLogout());
 
       await act(async () => {
@@ -97,6 +80,16 @@ describe('useLogout', () => {
       });
 
       expect(toast.error).toHaveBeenCalledWith(INTERNAL_SERVER_ERROR.message);
+    });
+
+    it('클라이언트 상태를 초기화하지 않아야 한다', async () => {
+      const { result } = renderHook(() => useLogout());
+
+      await act(async () => {
+        result.current.logout();
+      });
+
+      expect(mockClearClientState).not.toHaveBeenCalled();
     });
   });
 });

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import EnterRoomForm from '@/features/enter-room/ui/EnterRoomForm';
+import { AUTH_REDIRECT_REASON } from '@/shared/model/auth';
 import { AUTH_UNAUTHORIZED_ERROR } from '@/shared/model/error';
 
 const push = vi.fn();
@@ -73,6 +74,6 @@ describe('EnterRoomForm', () => {
 
     render(<EnterRoomForm />);
 
-    expect(replace).toHaveBeenCalledWith('/login');
+    expect(replace).toHaveBeenCalledWith(`/login?reason=${AUTH_REDIRECT_REASON.SESSION_EXPIRED}`);
   });
 });

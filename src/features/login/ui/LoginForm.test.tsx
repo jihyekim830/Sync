@@ -5,7 +5,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createMockUser } from '@/entities/user/model/mock';
 import { useUserStore } from '@/entities/user/model/store';
 import LoginForm from '@/features/login/ui/LoginForm';
-import { ERROR_CODES } from '@/shared/model/error';
+import { AUTH_REDIRECT_REASON } from '@/shared/model/auth';
+import { AUTH_SESSION_EXPIRED_ERROR, ERROR_CODES } from '@/shared/model/error';
+import { toast } from '@/shared/ui/Toast';
 
 const VALID_EMAIL = 'user@example.com';
 const VALID_PASSWORD = 'password123!';
@@ -16,6 +18,17 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({
     replace,
   }),
+}));
+
+const mockClearClientState = vi.fn();
+vi.mock('@/features/logout/model/clearClientState', () => ({
+  default: () => mockClearClientState(),
+}));
+
+vi.mock('@/shared/ui/Toast', () => ({
+  toast: {
+    info: vi.fn(),
+  },
 }));
 
 vi.mock('react', async (importOriginal) => {
@@ -99,6 +112,28 @@ describe('LoginForm', () => {
 
       expect(useUserStore.getState().user).toEqual(mockUser);
       expect(replace).toHaveBeenCalledWith('/dashboard');
+    });
+  });
+
+  describe('세션 만료로 진입 시 처리', () => {
+    it('클라이언트 상태를 초기화해야 한다', () => {
+      render(<LoginForm reason={AUTH_REDIRECT_REASON.SESSION_EXPIRED} />);
+
+      expect(mockClearClientState).toHaveBeenCalledTimes(1);
+    });
+
+    it('안내 토스트를 표시해야 한다', () => {
+      render(<LoginForm reason={AUTH_REDIRECT_REASON.SESSION_EXPIRED} />);
+
+      expect(toast.info).toHaveBeenCalledWith(AUTH_SESSION_EXPIRED_ERROR.message);
+    });
+
+    it('URL에서 진입 사유 파라미터를 제거해야 한다', () => {
+      const replaceStateSpy = vi.spyOn(window.history, 'replaceState');
+
+      render(<LoginForm reason={AUTH_REDIRECT_REASON.SESSION_EXPIRED} />);
+
+      expect(replaceStateSpy).toHaveBeenCalledWith(null, '', '/login');
     });
   });
 });

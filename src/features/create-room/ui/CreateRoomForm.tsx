@@ -5,6 +5,7 @@ import { useActionState, useEffect } from 'react';
 import createRoomAction from '@/features/create-room/api/createRoomAction';
 import CreateRoomResult from '@/features/create-room/ui/CreateRoomResult';
 import { createInitialActionState } from '@/shared/model/action';
+import { AUTH_REDIRECT_REASON } from '@/shared/model/auth';
 import { ERROR_CODES } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
@@ -19,7 +20,7 @@ function CreateRoomForm() {
 
   useEffect(() => {
     if (state.status === 'error' && state.error.code === ERROR_CODES.AUTH.UNAUTHORIZED) {
-      router.replace('/login');
+      router.replace(`/login?reason=${AUTH_REDIRECT_REASON.SESSION_EXPIRED}`);
     }
   }, [state.status, state.error, router]);
 

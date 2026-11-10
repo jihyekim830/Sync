@@ -1,6 +1,13 @@
 import { LoginForm } from '@/features/login';
+import { type AuthRedirectReason } from '@/shared/model/auth';
 
-export default function Login() {
+interface LoginPageProps {
+  searchParams: Promise<{ reason?: AuthRedirectReason }>;
+}
+
+export default async function Login({ searchParams }: LoginPageProps) {
+  const { reason } = await searchParams;
+
   return (
     <main className="flex flex-1 items-center justify-center px-5 py-10">
       <div className="w-full max-w-md rounded-lg border bg-card p-6 shadow-sm sm:p-8">
@@ -8,7 +15,7 @@ export default function Login() {
           로그인
         </h1>
 
-        <LoginForm />
+        <LoginForm reason={reason} />
       </div>
     </main>
   );
