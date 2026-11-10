@@ -8,11 +8,19 @@ import { useActionState, useEffect, useState } from 'react';
 import { type User } from '@/entities/user/model/schema';
 import { useUserStore } from '@/entities/user/model/store';
 import loginAction from '@/features/login/api/loginAction';
+import clearClientState from '@/features/logout/model/clearClientState';
 import { createInitialActionState } from '@/shared/model/action';
+import { AUTH_REDIRECT_REASON, type AuthRedirectReason } from '@/shared/model/auth';
+import { AUTH_SESSION_EXPIRED_ERROR } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
+import { toast } from '@/shared/ui/Toast';
 
-export default function LoginForm() {
+interface LoginFormProps {
+  reason?: AuthRedirectReason;
+}
+
+export default function LoginForm({ reason }: LoginFormProps) {
   const router = useRouter();
   const setUser = useUserStore((state) => state.setUser);
   const [state, formAction, isPending] = useActionState(
@@ -23,6 +31,14 @@ export default function LoginForm() {
   const [password, setPassword] = useState('');
   const isError = state.status === 'error';
   const isSubmitDisabled = isPending || !email.trim() || !password.trim();
+
+  useEffect(() => {
+    if (reason === AUTH_REDIRECT_REASON.SESSION_EXPIRED) {
+      clearClientState();
+      toast.info(AUTH_SESSION_EXPIRED_ERROR.message);
+      window.history.replaceState(null, '', '/login');
+    }
+  }, [reason]);
 
   useEffect(() => {
     if (state.status === 'success') {

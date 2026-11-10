@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import CreateRoomForm from '@/features/create-room/ui/CreateRoomForm';
+import { AUTH_REDIRECT_REASON } from '@/shared/model/auth';
 import { AUTH_UNAUTHORIZED_ERROR } from '@/shared/model/error';
 
 const replace = vi.fn();
@@ -29,7 +30,6 @@ describe('CreateRoomForm', () => {
 
   it('채팅방 생성이 진행 중이면 입력창과 버튼을 비활성화하고 진행 상태 문구를 표시해야 한다', () => {
     const isPending = true;
-
     vi.mocked(useActionState).mockReturnValue([
       { status: 'idle', data: null, error: null },
       vi.fn(),
@@ -77,6 +77,6 @@ describe('CreateRoomForm', () => {
 
     render(<CreateRoomForm />);
 
-    expect(replace).toHaveBeenCalledWith('/login');
+    expect(replace).toHaveBeenCalledWith(`/login?reason=${AUTH_REDIRECT_REASON.SESSION_EXPIRED}`);
   });
 });

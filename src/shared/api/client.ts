@@ -1,6 +1,28 @@
+import { AUTH_REDIRECT_REASON } from '@/shared/model/auth';
 import { type ApiErrorResponse, AppError } from '@/shared/model/error';
 
 let inFlightRefreshPromise: Promise<Response> | null = null;
+
+async function refreshAccessToken(): Promise<boolean> {
+  try {
+    if (!inFlightRefreshPromise) {
+      inFlightRefreshPromise = fetch('/api/auth/refresh', { method: 'POST' });
+    }
+
+    const refreshResponse = await inFlightRefreshPromise;
+    return refreshResponse.ok;
+  } catch {
+    return false;
+  } finally {
+    inFlightRefreshPromise = null;
+  }
+}
+
+function redirectToLogin() {
+  if (typeof window !== 'undefined') {
+    window.location.href = `/login?reason=${AUTH_REDIRECT_REASON.SESSION_EXPIRED}`;
+  }
+}
 
 async function request<T>(url: string, options: RequestInit = {}, retried = false): Promise<T> {
   const mergedOptions: RequestInit = {
@@ -16,31 +38,21 @@ async function request<T>(url: string, options: RequestInit = {}, retried = fals
   const body = await response.json();
 
   if (response.status === 401 && !retried) {
-    try {
-      if (!inFlightRefreshPromise) {
-        inFlightRefreshPromise = fetch('/api/auth/refresh', { method: 'POST' });
-      }
-
-      const refreshResponse = await inFlightRefreshPromise;
-      if (refreshResponse.ok) {
-        return request<T>(url, mergedOptions, true);
-      }
-    } catch {
-      // 토큰 갱신 실패 시 하단의 에러 처리 로직 동일하게 적용
-    } finally {
-      inFlightRefreshPromise = null;
+    const isRefreshed = await refreshAccessToken();
+    if (isRefreshed) {
+      return request<T>(url, mergedOptions, true);
     }
   }
 
-  if (response.status === 401 && typeof window !== 'undefined') {
-    window.location.href = '/login';
+  if (response.status === 401) {
+    redirectToLogin();
   }
 
   if (!response.ok) {
     const errorBody = body as ApiErrorResponse;
     throw new AppError(
       errorBody.error.code,
-      errorBody.error.message ?? '요청을 처리하는 중 오류가 발생했습니다.',
+      errorBody.error.message ?? '요청을 처리하는 중 문제가 발생했습니다.',
     );
   }
 
@@ -74,6 +86,7 @@ export async function uploadFile<T>(
   file: File,
   fieldName = 'file',
   options?: Omit<RequestInit, 'method' | 'body'>,
+  retried = false,
 ): Promise<T> {
   const formData = new FormData();
   formData.set(fieldName, file);
@@ -86,8 +99,18 @@ export async function uploadFile<T>(
       ...options?.headers,
     },
   });
-
   const body = await response.json();
+
+  if (response.status === 401 && !retried) {
+    const isRefreshed = await refreshAccessToken();
+    if (isRefreshed) {
+      return uploadFile<T>(url, file, fieldName, options, true);
+    }
+  }
+
+  if (response.status === 401) {
+    redirectToLogin();
+  }
 
   if (!response.ok) {
     const errorBody = body as ApiErrorResponse;
