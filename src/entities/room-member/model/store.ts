@@ -16,6 +16,7 @@ import { createBrowserClient } from '@/shared/lib/supabase/client';
 interface RoomMemberChannelState {
   channelStatus: RoomMemberChannelStatus;
   onlineMembers: RoomMemberPresenceState;
+  isInitialSyncDone: boolean;
   channel: RealtimeChannel | null;
   roomId: string | null;
   refCount: number;
@@ -27,13 +28,14 @@ interface RoomMemberChannelState {
 
 export type RoomMemberChannelInitialState = Pick<
   RoomMemberChannelState,
-  'channelStatus' | 'onlineMembers' | 'channel' | 'roomId' | 'refCount'
+  'channelStatus' | 'onlineMembers' | 'isInitialSyncDone' | 'channel' | 'roomId' | 'refCount'
 >;
 
 export function createInitialRoomMemberChannelState(): RoomMemberChannelInitialState {
   return {
     channelStatus: 'IDLE',
     onlineMembers: {},
+    isInitialSyncDone: false,
     channel: null,
     roomId: null,
     refCount: 0,
@@ -78,7 +80,7 @@ export const useRoomMemberChannelStore = create<RoomMemberChannelState>()((set, 
           }
         }
 
-        set({ onlineMembers: nextOnlineMembers });
+        set({ onlineMembers: nextOnlineMembers, isInitialSyncDone: true });
       })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
