@@ -5,6 +5,9 @@ import { act, renderHook } from '@testing-library/react';
 import { roomMemberKeys } from '@/entities/room-member/api/query-keys';
 import useRoomMemberSubscription from '@/entities/room-member/api/useRoomMemberSubscription';
 import {
+  createMockRoomMemberPresencePayload,
+  MOCK_ANOTHER_ROOM_MEMBER_NICKNAME,
+  MOCK_ANOTHER_ROOM_MEMBER_USER_ID,
   MOCK_ROOM_ID,
   MOCK_ROOM_MEMBER_NICKNAME,
   MOCK_ROOM_MEMBER_USER_ID,
@@ -15,6 +18,7 @@ import {
   type RoomMemberPresenceUser,
 } from '@/entities/room-member/model/types';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/lib/test-utils';
+import { toast } from '@/shared/ui/Toast';
 
 const { mockSubscribe, mockUnsubscribe, testStore } = await vi.hoisted(async () => {
   const { create } = await import('zustand');
@@ -24,11 +28,13 @@ const { mockSubscribe, mockUnsubscribe, testStore } = await vi.hoisted(async () 
   const testStore = create<{
     channelStatus: RoomMemberChannelStatus;
     onlineMembers: RoomMemberPresenceState;
+    isInitialSyncDone: boolean;
     subscribe: typeof mockSubscribe;
     unsubscribe: typeof mockUnsubscribe;
   }>()(() => ({
     channelStatus: 'IDLE',
     onlineMembers: {},
+    isInitialSyncDone: false,
     subscribe: mockSubscribe,
     unsubscribe: mockUnsubscribe,
   }));
@@ -38,6 +44,12 @@ const { mockSubscribe, mockUnsubscribe, testStore } = await vi.hoisted(async () 
 
 vi.mock('@/entities/room-member/model/store', () => ({
   useRoomMemberChannelStore: testStore,
+}));
+
+vi.mock('@/shared/ui/Toast', () => ({
+  toast: {
+    info: vi.fn(),
+  },
 }));
 
 describe('useRoomMemberSubscription', () => {
@@ -54,6 +66,7 @@ describe('useRoomMemberSubscription', () => {
     testStore.setState({
       channelStatus: 'IDLE',
       onlineMembers: {},
+      isInitialSyncDone: false,
     });
   });
 
@@ -93,6 +106,81 @@ describe('useRoomMemberSubscription', () => {
       expect(invalidateQueriesSpy).toHaveBeenCalledWith({
         queryKey: roomMemberKeys.list(MOCK_ROOM_ID),
       });
+    });
+  });
+
+  describe('접속 알림 관리', () => {
+    it('온라인 멤버 목록에 새로운 참여자가 추가되면 접속 알림을 노출한다', () => {
+      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+        wrapper: createQueryWrapper(queryClient),
+      });
+
+      act(() => {
+        testStore.setState({
+          channelStatus: 'CONNECTED',
+          isInitialSyncDone: true,
+          onlineMembers: {
+            [mockUser.id]: createMockRoomMemberPresencePayload(),
+          },
+        });
+      });
+
+      act(() => {
+        testStore.setState({
+          onlineMembers: {
+            [mockUser.id]: createMockRoomMemberPresencePayload(),
+            [MOCK_ANOTHER_ROOM_MEMBER_USER_ID]: createMockRoomMemberPresencePayload({
+              userId: MOCK_ANOTHER_ROOM_MEMBER_USER_ID,
+              nickname: MOCK_ANOTHER_ROOM_MEMBER_NICKNAME,
+            }),
+          },
+        });
+      });
+
+      expect(toast.info).toHaveBeenCalledTimes(1);
+      expect(toast.info).toHaveBeenCalledWith(
+        `${MOCK_ANOTHER_ROOM_MEMBER_NICKNAME}님이 접속했습니다.`,
+      );
+    });
+
+    it('온라인 멤버 목록에 본인이 추가되면 접속 알림을 노출하지 않는다', () => {
+      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+        wrapper: createQueryWrapper(queryClient),
+      });
+
+      act(() => {
+        testStore.setState({
+          channelStatus: 'CONNECTED',
+          isInitialSyncDone: true,
+          onlineMembers: {
+            [mockUser.id]: createMockRoomMemberPresencePayload(),
+          },
+        });
+      });
+
+      expect(toast.info).not.toHaveBeenCalled();
+    });
+
+    it('최초 접속 시 기존 온라인 멤버들에 대한 접속 알림은 노출하지 않는다', () => {
+      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+        wrapper: createQueryWrapper(queryClient),
+      });
+
+      act(() => {
+        testStore.setState({
+          channelStatus: 'CONNECTED',
+          isInitialSyncDone: true,
+          onlineMembers: {
+            [mockUser.id]: createMockRoomMemberPresencePayload(),
+            [MOCK_ANOTHER_ROOM_MEMBER_USER_ID]: createMockRoomMemberPresencePayload({
+              userId: MOCK_ANOTHER_ROOM_MEMBER_USER_ID,
+              nickname: MOCK_ANOTHER_ROOM_MEMBER_NICKNAME,
+            }),
+          },
+        });
+      });
+
+      expect(toast.info).not.toHaveBeenCalled();
     });
   });
 });

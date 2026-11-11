@@ -151,5 +151,20 @@ describe('useRoomMemberChannelStore', () => {
         [MOCK_ANOTHER_ROOM_MEMBER_USER_ID]: anotherPresence,
       });
     });
+
+    it('sync 이벤트 최초 발생 시 초기 동기화 완료 상태를 true로 변경한다', () => {
+      useRoomMemberChannelStore.getState().subscribe(MOCK_ROOM_ID, mockUser);
+
+      expect(useRoomMemberChannelStore.getState().isInitialSyncDone).toBe(false);
+
+      const syncCallback = realtimeChannel.on.mock.calls.find(
+        ([event, opts]) => event === 'presence' && opts?.event === 'sync',
+      )?.[2];
+      expect(syncCallback).toBeDefined();
+
+      syncCallback?.();
+
+      expect(useRoomMemberChannelStore.getState().isInitialSyncDone).toBe(true);
+    });
   });
 });
