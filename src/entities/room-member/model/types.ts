@@ -31,3 +31,11 @@ export type RoomMemberVerifyResult =
       redirectUrl: '/login' | '/dashboard';
       error: RoomMemberVerifyError;
     };
+
+// Room Member Broadcast Event
+export const ROOM_MEMBER_BROADCAST_EVENT = {
+  MEMBER_LEFT: 'MEMBER_LEFT',
+} as const;
+
+export type RoomMemberBroadcastEvent =
+  (typeof ROOM_MEMBER_BROADCAST_EVENT)[keyof typeof ROOM_MEMBER_BROADCAST_EVENT];

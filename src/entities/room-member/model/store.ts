@@ -3,15 +3,21 @@ import { type RealtimeChannel } from '@supabase/supabase-js';
 
 import { getRoomMemberChannel } from '@/entities/room-member/api/channel';
 import {
+  RoomMemberLeftBroadcastPayloadSchema,
   type RoomMemberPresencePayload,
   RoomMemberPresencePayloadSchema,
 } from '@/entities/room-member/model/schema';
 import {
+  ROOM_MEMBER_BROADCAST_EVENT,
   type RoomMemberChannelStatus,
   type RoomMemberPresenceState,
   type RoomMemberPresenceUser,
 } from '@/entities/room-member/model/types';
 import { createBrowserClient } from '@/shared/lib/supabase/client';
+
+export interface RoomMemberSubscribeOptions {
+  onMemberLeft?: (userId: string) => void;
+}
 
 interface RoomMemberChannelState {
   channelStatus: RoomMemberChannelStatus;
@@ -21,7 +27,11 @@ interface RoomMemberChannelState {
   roomId: string | null;
   refCount: number;
 
-  subscribe: (roomId: string, user: RoomMemberPresenceUser) => void;
+  subscribe: (
+    roomId: string,
+    user: RoomMemberPresenceUser,
+    options?: RoomMemberSubscribeOptions,
+  ) => void;
   unsubscribe: () => void;
   reset: () => void;
 }
@@ -45,7 +55,7 @@ export function createInitialRoomMemberChannelState(): RoomMemberChannelInitialS
 export const useRoomMemberChannelStore = create<RoomMemberChannelState>()((set, get) => ({
   ...createInitialRoomMemberChannelState(),
 
-  subscribe: (roomId, user) => {
+  subscribe: (roomId, user, options) => {
     const { channel, roomId: currentRoomId, refCount } = get();
 
     if (channel && currentRoomId === roomId) {
@@ -81,6 +91,12 @@ export const useRoomMemberChannelStore = create<RoomMemberChannelState>()((set, 
         }
 
         set({ onlineMembers: nextOnlineMembers, isInitialSyncDone: true });
+      })
+      .on('broadcast', { event: ROOM_MEMBER_BROADCAST_EVENT.MEMBER_LEFT }, ({ payload }) => {
+        const parsed = RoomMemberLeftBroadcastPayloadSchema.safeParse(payload);
+        if (parsed.success) {
+          options?.onMemberLeft?.(parsed.data.userId);
+        }
       })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {

@@ -7,6 +7,7 @@ import {
   type RoomMemberPresenceState,
   type RoomMemberPresenceUser,
 } from '@/entities/room-member/model/types';
+import useRoomMemberCacheActions from '@/entities/room-member/model/useRoomMemberCacheActions';
 import { toast } from '@/shared/ui/Toast';
 
 interface UseRoomMemberSubscriptionParams {
@@ -19,6 +20,7 @@ export default function useRoomMemberSubscription({
   user,
 }: UseRoomMemberSubscriptionParams) {
   const queryClient = useQueryClient();
+  const { removeMember } = useRoomMemberCacheActions({ roomId });
 
   const channelStatus = useRoomMemberChannelStore((state) => state.channelStatus);
   const onlineMembers = useRoomMemberChannelStore((state) => state.onlineMembers);
@@ -33,10 +35,12 @@ export default function useRoomMemberSubscription({
       return;
     }
 
-    subscribe(roomId, user);
+    subscribe(roomId, user, {
+      onMemberLeft: removeMember,
+    });
 
     return () => unsubscribe();
-  }, [roomId, user, subscribe, unsubscribe]);
+  }, [roomId, user, subscribe, unsubscribe, removeMember]);
 
   useEffect(() => {
     if (channelStatus === 'ERROR') {

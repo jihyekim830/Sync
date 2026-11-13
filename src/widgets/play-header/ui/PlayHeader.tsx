@@ -4,6 +4,7 @@ import { ClipboardCopy, DoorOpen, Ellipsis, ListChecks, Menu, Play, Plus } from 
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { useLeaveRoom } from '@/features/leave-room';
 import { RoomDashboard } from '@/features/view-room-dashboard';
 import { Button } from '@/shared/ui/Button';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/ui/Popover';
@@ -14,6 +15,7 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
 export default function PlayHeader() {
   const params = useParams<{ id: string }>();
   const roomId = params?.id ?? '';
+  const { leaveRoom, isPending } = useLeaveRoom(roomId);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -81,6 +83,8 @@ export default function PlayHeader() {
             size="sm"
             className="px-2 sm:px-3"
             aria-label="채팅방 퇴장"
+            onClick={leaveRoom}
+            disabled={isPending}
           >
             <DoorOpen className="size-4" aria-hidden="true" />
           </Button>
