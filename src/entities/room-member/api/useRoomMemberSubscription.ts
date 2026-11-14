@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { roomMemberKeys } from '@/entities/room-member/api/query-keys';
+import { type RoomMembersSelectByRoomIdResult } from '@/entities/room-member/model/schema';
 import { useRoomMemberChannelStore } from '@/entities/room-member/model/store';
 import {
   type RoomMemberPresenceState,
@@ -59,15 +60,32 @@ export default function useRoomMemberSubscription({
       return;
     }
 
-    const prevMembers = prevOnlineMembersRef.current;
+    const prevOnlineMembers = prevOnlineMembersRef.current;
+    const cachedMembers = queryClient.getQueryData<RoomMembersSelectByRoomIdResult>(
+      roomMemberKeys.list(roomId),
+    );
+    let hasNewMember = false;
+
     for (const [memberId, member] of Object.entries(onlineMembers)) {
-      if (memberId !== user?.id && !prevMembers[memberId]) {
+      if (memberId !== user?.id && !prevOnlineMembers[memberId]) {
         toast.info(`${member.nickname}님이 접속했습니다.`);
+
+        if (
+          !hasNewMember &&
+          cachedMembers &&
+          !cachedMembers.some((cached) => cached.userId === memberId)
+        ) {
+          hasNewMember = true;
+        }
       }
     }
 
+    if (hasNewMember) {
+      queryClient.invalidateQueries({ queryKey: roomMemberKeys.list(roomId) });
+    }
+
     prevOnlineMembersRef.current = onlineMembers;
-  }, [channelStatus, isInitialSyncDone, onlineMembers, user?.id]);
+  }, [channelStatus, isInitialSyncDone, onlineMembers, queryClient, roomId, user?.id]);
 
   return { onlineMembers, channelStatus };
 }

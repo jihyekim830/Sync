@@ -6,6 +6,7 @@ import { roomMemberKeys } from '@/entities/room-member/api/query-keys';
 import useRoomMemberSubscription from '@/entities/room-member/api/useRoomMemberSubscription';
 import {
   createMockRoomMemberPresencePayload,
+  createMockRoomMemberWithUser,
   MOCK_ANOTHER_ROOM_MEMBER_NICKNAME,
   MOCK_ANOTHER_ROOM_MEMBER_USER_ID,
   MOCK_ROOM_ID,
@@ -192,6 +193,118 @@ describe('useRoomMemberSubscription', () => {
       });
 
       expect(toast.info).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('참여자 목록 캐시 관리', () => {
+    it('신규 참여자가 접속하면 참여자 목록 캐시를 무효화한다', () => {
+      queryClient.setQueryData(roomMemberKeys.list(MOCK_ROOM_ID), [createMockRoomMemberWithUser()]);
+      const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+        wrapper: createQueryWrapper(queryClient),
+      });
+
+      act(() => {
+        testStore.setState({
+          channelStatus: 'CONNECTED',
+          isInitialSyncDone: true,
+          onlineMembers: {
+            [mockUser.id]: createMockRoomMemberPresencePayload(),
+          },
+        });
+      });
+
+      act(() => {
+        testStore.setState({
+          onlineMembers: {
+            [mockUser.id]: createMockRoomMemberPresencePayload(),
+            [MOCK_ANOTHER_ROOM_MEMBER_USER_ID]: createMockRoomMemberPresencePayload({
+              userId: MOCK_ANOTHER_ROOM_MEMBER_USER_ID,
+              nickname: MOCK_ANOTHER_ROOM_MEMBER_NICKNAME,
+            }),
+          },
+        });
+      });
+
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+        queryKey: roomMemberKeys.list(MOCK_ROOM_ID),
+      });
+    });
+
+    it('기존 참여자가 재접속하면 참여자 목록 캐시를 무효화하지 않는다', () => {
+      queryClient.setQueryData(roomMemberKeys.list(MOCK_ROOM_ID), [
+        createMockRoomMemberWithUser(),
+        createMockRoomMemberWithUser({
+          userId: MOCK_ANOTHER_ROOM_MEMBER_USER_ID,
+          user: {
+            id: MOCK_ANOTHER_ROOM_MEMBER_USER_ID,
+            nickname: MOCK_ANOTHER_ROOM_MEMBER_NICKNAME,
+            profileImg: null,
+          },
+        }),
+      ]);
+      const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+        wrapper: createQueryWrapper(queryClient),
+      });
+
+      act(() => {
+        testStore.setState({
+          channelStatus: 'CONNECTED',
+          isInitialSyncDone: true,
+          onlineMembers: {
+            [mockUser.id]: createMockRoomMemberPresencePayload(),
+          },
+        });
+      });
+
+      act(() => {
+        testStore.setState({
+          onlineMembers: {
+            [mockUser.id]: createMockRoomMemberPresencePayload(),
+            [MOCK_ANOTHER_ROOM_MEMBER_USER_ID]: createMockRoomMemberPresencePayload({
+              userId: MOCK_ANOTHER_ROOM_MEMBER_USER_ID,
+              nickname: MOCK_ANOTHER_ROOM_MEMBER_NICKNAME,
+            }),
+          },
+        });
+      });
+
+      expect(invalidateQueriesSpy).not.toHaveBeenCalled();
+    });
+
+    it('참여자 목록 캐시가 비어 있으면 새로운 참여자가 접속해도 캐시를 무효화하지 않는다', () => {
+      const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+        wrapper: createQueryWrapper(queryClient),
+      });
+
+      act(() => {
+        testStore.setState({
+          channelStatus: 'CONNECTED',
+          isInitialSyncDone: true,
+          onlineMembers: {
+            [mockUser.id]: createMockRoomMemberPresencePayload(),
+          },
+        });
+      });
+
+      act(() => {
+        testStore.setState({
+          onlineMembers: {
+            [mockUser.id]: createMockRoomMemberPresencePayload(),
+            [MOCK_ANOTHER_ROOM_MEMBER_USER_ID]: createMockRoomMemberPresencePayload({
+              userId: MOCK_ANOTHER_ROOM_MEMBER_USER_ID,
+              nickname: MOCK_ANOTHER_ROOM_MEMBER_NICKNAME,
+            }),
+          },
+        });
+      });
+
+      expect(invalidateQueriesSpy).not.toHaveBeenCalled();
     });
   });
 });
