@@ -13,6 +13,7 @@ import {
   useRoomMemberChannelStore,
 } from '@/entities/room-member/model/store';
 import {
+  ROOM_MEMBER_BROADCAST_EVENT,
   type RoomMemberChannelStatus,
   type RoomMemberPresenceUser,
 } from '@/entities/room-member/model/types';
@@ -165,6 +166,27 @@ describe('useRoomMemberChannelStore', () => {
       syncCallback?.();
 
       expect(useRoomMemberChannelStore.getState().isInitialSyncDone).toBe(true);
+    });
+  });
+
+  describe('Broadcast 이벤트 처리', () => {
+    it('MEMBER_LEFT 이벤트의 페이로드가 유효하면 이벤트 핸들러를 호출해야 한다', () => {
+      const mockOnMemberLeft = vi.fn();
+      useRoomMemberChannelStore.getState().subscribe(MOCK_ROOM_ID, mockUser, {
+        onMemberLeft: mockOnMemberLeft,
+      });
+
+      const memberLeftCallback = realtimeChannel.on.mock.calls.find(
+        ([event, opts]) =>
+          event === 'broadcast' && opts?.event === ROOM_MEMBER_BROADCAST_EVENT.MEMBER_LEFT,
+      )?.[2];
+      expect(memberLeftCallback).toBeDefined();
+
+      memberLeftCallback?.({
+        payload: { userId: MOCK_ROOM_MEMBER_USER_ID },
+      });
+
+      expect(mockOnMemberLeft).toHaveBeenCalledWith(MOCK_ROOM_MEMBER_USER_ID);
     });
   });
 });

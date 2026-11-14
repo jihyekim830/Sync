@@ -51,6 +51,12 @@ export const RoomMemberPresencePayloadSchema = z.object({
 });
 export type RoomMemberPresencePayload = z.infer<typeof RoomMemberPresencePayloadSchema>;
 
+// Room Member Left Broadcast Payload
+export const RoomMemberLeftBroadcastPayloadSchema = z.object({
+  userId: RoomMemberUserIdSchema,
+});
+export type RoomMemberLeftBroadcastPayload = z.infer<typeof RoomMemberLeftBroadcastPayloadSchema>;
+
 // Room Member Select Count
 export const RawRoomMemberSelectCountResultSchema = z.object({
   count: z.int().nonnegative().nullable(),
@@ -98,3 +104,12 @@ export type RawRoomMembersSelectByRoomIdResult = z.infer<
 
 export const RoomMembersSelectByRoomIdResultSchema = z.array(RoomMemberWithUserSchema);
 export type RoomMembersSelectByRoomIdResult = z.infer<typeof RoomMembersSelectByRoomIdResultSchema>;
+
+// Room Member Delete By Room Id And User Id
+export const RawRoomMemberDeleteByRoomIdAndUserIdArgsSchema = RawRoomMemberSchema.pick({
+  room_id: true,
+  user_id: true,
+});
+export type RawRoomMemberDeleteByRoomIdAndUserIdArgs = z.infer<
+  typeof RawRoomMemberDeleteByRoomIdAndUserIdArgsSchema
+>;

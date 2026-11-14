@@ -1,7 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import { useLeaveRoom } from '@/features/leave-room';
 import { PlayHeader } from '@/widgets/play-header';
+
+vi.mock('@/features/leave-room', () => ({
+  useLeaveRoom: vi.fn(),
+}));
 
 vi.mock('@/features/view-room-dashboard', () => ({
   RoomDashboard: () => <div data-testid="room-dashboard" />,
@@ -56,6 +61,16 @@ function mockMatchMedia() {
 }
 
 describe('PlayHeader', () => {
+  const mockLeaveRoom = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useLeaveRoom).mockReturnValue({
+      leaveRoom: mockLeaveRoom,
+      isPending: false,
+    });
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -141,5 +156,28 @@ describe('PlayHeader', () => {
     expect(screen.queryByText('초대코드 복사')).not.toBeInTheDocument();
     expect(sidebarButton).toHaveAttribute('aria-expanded', 'false');
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  describe('채팅방 퇴장 기능', () => {
+    it('퇴장 버튼을 클릭하면 leaveRoom 함수를 호출해야 한다', () => {
+      render(<PlayHeader />);
+
+      const leaveButton = screen.getByRole('button', { name: '채팅방 퇴장' });
+      fireEvent.click(leaveButton);
+
+      expect(mockLeaveRoom).toHaveBeenCalledTimes(1);
+    });
+
+    it('퇴장 처리 중에는 퇴장 버튼이 비활성화되어야 한다', () => {
+      vi.mocked(useLeaveRoom).mockReturnValue({
+        leaveRoom: mockLeaveRoom,
+        isPending: true,
+      });
+
+      render(<PlayHeader />);
+
+      const leaveButton = screen.getByRole('button', { name: '채팅방 퇴장' });
+      expect(leaveButton).toBeDisabled();
+    });
   });
 });

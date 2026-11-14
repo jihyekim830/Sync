@@ -17,33 +17,41 @@ import {
   type RoomMemberPresenceState,
   type RoomMemberPresenceUser,
 } from '@/entities/room-member/model/types';
+import useRoomMemberCacheActions from '@/entities/room-member/model/useRoomMemberCacheActions';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/lib/test-utils';
 import { toast } from '@/shared/ui/Toast';
 
-const { mockSubscribe, mockUnsubscribe, testStore } = await vi.hoisted(async () => {
-  const { create } = await import('zustand');
-  const mockSubscribe = vi.fn();
-  const mockUnsubscribe = vi.fn();
+const { mockRemoveMember, mockSubscribe, mockUnsubscribe, testStore } = await vi.hoisted(
+  async () => {
+    const { create } = await import('zustand');
+    const mockRemoveMember = vi.fn();
+    const mockSubscribe = vi.fn();
+    const mockUnsubscribe = vi.fn();
 
-  const testStore = create<{
-    channelStatus: RoomMemberChannelStatus;
-    onlineMembers: RoomMemberPresenceState;
-    isInitialSyncDone: boolean;
-    subscribe: typeof mockSubscribe;
-    unsubscribe: typeof mockUnsubscribe;
-  }>()(() => ({
-    channelStatus: 'IDLE',
-    onlineMembers: {},
-    isInitialSyncDone: false,
-    subscribe: mockSubscribe,
-    unsubscribe: mockUnsubscribe,
-  }));
+    const testStore = create<{
+      channelStatus: RoomMemberChannelStatus;
+      onlineMembers: RoomMemberPresenceState;
+      isInitialSyncDone: boolean;
+      subscribe: typeof mockSubscribe;
+      unsubscribe: typeof mockUnsubscribe;
+    }>()(() => ({
+      channelStatus: 'IDLE',
+      onlineMembers: {},
+      isInitialSyncDone: false,
+      subscribe: mockSubscribe,
+      unsubscribe: mockUnsubscribe,
+    }));
 
-  return { mockSubscribe, mockUnsubscribe, testStore };
-});
+    return { mockRemoveMember, mockSubscribe, mockUnsubscribe, testStore };
+  },
+);
 
 vi.mock('@/entities/room-member/model/store', () => ({
   useRoomMemberChannelStore: testStore,
+}));
+
+vi.mock('@/entities/room-member/model/useRoomMemberCacheActions', () => ({
+  default: vi.fn(() => ({ removeMember: mockRemoveMember })),
 }));
 
 vi.mock('@/shared/ui/Toast', () => ({
@@ -76,7 +84,10 @@ describe('useRoomMemberSubscription', () => {
         wrapper: createQueryWrapper(queryClient),
       });
 
-      expect(mockSubscribe).toHaveBeenCalledWith(MOCK_ROOM_ID, mockUser);
+      expect(useRoomMemberCacheActions).toHaveBeenCalledWith({ roomId: MOCK_ROOM_ID });
+      expect(mockSubscribe).toHaveBeenCalledWith(MOCK_ROOM_ID, mockUser, {
+        onMemberLeft: mockRemoveMember,
+      });
     });
 
     it('언마운트 시 채널을 구독 해제한다', () => {

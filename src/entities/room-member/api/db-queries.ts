@@ -1,5 +1,6 @@
 import {
   type RawRoomMember,
+  type RawRoomMemberDeleteByRoomIdAndUserIdArgs,
   RawRoomMemberSchema,
   type RawRoomMemberSelectByRoomIdAndUserIdArgs,
   type RawRoomMemberSelectCountResult,
@@ -148,4 +149,26 @@ export async function selectRoomMembersByRoomId(
   }
 
   return { data: parsed.data, error: null };
+}
+
+export async function deleteRoomMemberByRoomIdAndUserId({
+  room_id,
+  user_id,
+}: RawRoomMemberDeleteByRoomIdAndUserIdArgs): Promise<DbResult<null>> {
+  const supabase = await createServerClient();
+
+  const { error } = await supabase
+    .from('room_members')
+    .delete()
+    .eq('room_id', room_id)
+    .eq('user_id', user_id);
+
+  if (error) {
+    return {
+      data: null,
+      error: { code: error.code, message: error.message, details: error.details },
+    };
+  }
+
+  return { data: null, error: null };
 }
