@@ -10,7 +10,11 @@ import { ERROR_CODES } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 
-function CreateRoomForm() {
+interface CreateRoomFormProps {
+  onLoadingChange?: (isLoading: boolean) => void;
+}
+
+function CreateRoomForm({ onLoadingChange }: CreateRoomFormProps) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(
     createRoomAction,
@@ -19,13 +23,23 @@ function CreateRoomForm() {
   const isError = state.status === 'error';
 
   useEffect(() => {
+    onLoadingChange?.(isPending);
+  }, [isPending, onLoadingChange]);
+
+  useEffect(() => {
     if (state.status === 'error' && state.error.code === ERROR_CODES.AUTH.UNAUTHORIZED) {
       router.replace(`/login?reason=${AUTH_REDIRECT_REASON.SESSION_EXPIRED}`);
     }
   }, [state.status, state.error, router]);
 
   if (state.status === 'success' && state.data) {
-    return <CreateRoomResult inviteCode={state.data.inviteCode} />;
+    return (
+      <CreateRoomResult
+        roomId={state.data.id}
+        inviteCode={state.data.inviteCode}
+        onLoadingChange={onLoadingChange}
+      />
+    );
   }
 
   return (

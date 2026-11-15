@@ -9,6 +9,12 @@ import { Modal } from '@/shared/ui/Modal';
 
 export default function CreateRoomModal() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (isLoading) return;
+    setIsOpen(nextOpen);
+  };
 
   return (
     <>
@@ -19,13 +25,13 @@ export default function CreateRoomModal() {
 
       <Modal
         open={isOpen}
-        onOpenChange={setIsOpen}
+        onOpenChange={handleOpenChange}
         title="채팅방 생성"
         ariaLabel="새 채팅방을 생성하는 창입니다."
         showCloseButton
         size="sm"
       >
-        <CreateRoomForm />
+        <CreateRoomForm onLoadingChange={setIsLoading} />
       </Modal>
     </>
   );

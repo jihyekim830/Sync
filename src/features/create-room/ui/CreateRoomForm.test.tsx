@@ -79,4 +79,28 @@ describe('CreateRoomForm', () => {
 
     expect(replace).toHaveBeenCalledWith(`/login?reason=${AUTH_REDIRECT_REASON.SESSION_EXPIRED}`);
   });
+
+  it('채팅방 생성 진행 상태에 따라 onLoadingChange 콜백을 호출해야 한다', () => {
+    const onLoadingChange = vi.fn();
+    let isPending = true;
+
+    vi.mocked(useActionState).mockReturnValue([
+      { status: 'idle', data: null, error: null },
+      vi.fn(),
+      isPending,
+    ]);
+
+    const { rerender } = render(<CreateRoomForm onLoadingChange={onLoadingChange} />);
+    expect(onLoadingChange).toHaveBeenLastCalledWith(true);
+
+    isPending = false;
+    vi.mocked(useActionState).mockReturnValue([
+      { status: 'error', data: null, error: AUTH_UNAUTHORIZED_ERROR },
+      vi.fn(),
+      isPending,
+    ]);
+
+    rerender(<CreateRoomForm onLoadingChange={onLoadingChange} />);
+    expect(onLoadingChange).toHaveBeenLastCalledWith(false);
+  });
 });
