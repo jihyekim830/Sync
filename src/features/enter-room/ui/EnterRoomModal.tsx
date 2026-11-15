@@ -9,6 +9,12 @@ import { Modal } from '@/shared/ui/Modal';
 
 export default function EnterRoomModal() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (isLoading) return;
+    setIsOpen(nextOpen);
+  };
 
   return (
     <>
@@ -25,13 +31,13 @@ export default function EnterRoomModal() {
 
       <Modal
         open={isOpen}
-        onOpenChange={setIsOpen}
+        onOpenChange={handleOpenChange}
         title="채팅방 입장"
         ariaLabel="초대 코드로 채팅방에 입장하는 창입니다."
         showCloseButton
         size="sm"
       >
-        <EnterRoomForm />
+        <EnterRoomForm onLoadingChange={setIsLoading} />
       </Modal>
     </>
   );

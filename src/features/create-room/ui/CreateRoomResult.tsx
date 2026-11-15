@@ -1,19 +1,34 @@
 'use client';
 
 import { Check, CheckCircle2, Copy, LogIn } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/shared/ui/Button';
 
 interface CreateRoomResultProps {
+  roomId: string;
   inviteCode: string;
+  onLoadingChange?: (isLoading: boolean) => void;
 }
 
 const COPY_FEEDBACK_DURATION = 2000;
 
-export default function CreateRoomResult({ inviteCode }: CreateRoomResultProps) {
+export default function CreateRoomResult({
+  roomId,
+  inviteCode,
+  onLoadingChange,
+}: CreateRoomResultProps) {
+  const router = useRouter();
   const [isCopied, setIsCopied] = useState(false);
+  const [isEntering, setIsEntering] = useState(false);
   const copyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleEnterRoom = () => {
+    setIsEntering(true);
+    onLoadingChange?.(true);
+    router.push(`/rooms/${roomId}`);
+  };
 
   const handleCopyInviteCode = async () => {
     await navigator.clipboard.writeText(inviteCode);
@@ -44,9 +59,9 @@ export default function CreateRoomResult({ inviteCode }: CreateRoomResultProps) 
       >
         <span
           aria-label="채팅방 생성 완료"
-          className="mt-0.5 inline-flex size-20 shrink-0 items-center justify-center rounded-md bg-chart-1/20 text-chart-3"
+          className="inline-flex shrink-0 items-center justify-center text-primary"
         >
-          <CheckCircle2 className="size-5" aria-hidden="true" />
+          <CheckCircle2 className="size-9" strokeWidth={1.75} aria-hidden="true" />
         </span>
         <div className="min-w-0 space-y-1 flex flex-col items-center ">
           <p className="font-medium text-foreground">채팅방이 생성되었습니다.</p>
@@ -78,9 +93,9 @@ export default function CreateRoomResult({ inviteCode }: CreateRoomResultProps) 
           </Button>
         </div>
       </div>
-      <Button type="button" className="w-full">
+      <Button type="button" className="w-full" disabled={isEntering} onClick={handleEnterRoom}>
         <LogIn className="size-4" aria-hidden="true" />
-        채팅방 입장
+        {isEntering ? '입장 중' : '채팅방 입장'}
       </Button>
     </div>
   );
