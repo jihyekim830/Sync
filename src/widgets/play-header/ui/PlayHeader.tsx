@@ -1,26 +1,51 @@
 'use client';
 
-import { ClipboardCopy, DoorOpen, Ellipsis, ListChecks, Menu, Play, Plus } from 'lucide-react';
+import {
+  Check,
+  ClipboardCopy,
+  DoorOpen,
+  Ellipsis,
+  ListChecks,
+  Menu,
+  Play,
+  Plus,
+} from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import useRoom from '@/entities/room/api/useRoom';
 import { useLeaveRoom } from '@/features/leave-room';
 import { RoomDashboard } from '@/features/view-room-dashboard';
+import useClipboard from '@/shared/lib/useClipboard';
 import { Button } from '@/shared/ui/Button';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/ui/Popover';
 import { Sheet } from '@/shared/ui/Sheet';
 import Skeleton from '@/shared/ui/Skeleton';
+import { toast } from '@/shared/ui/Toast';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
+const COPY_FEEDBACK_DURATION = 2000;
 
 export default function PlayHeader() {
   const params = useParams<{ id: string }>();
   const roomId = params?.id ?? '';
   const { data: room, isPending: isRoomPending } = useRoom({ roomId });
   const { leaveRoom, isPending } = useLeaveRoom(roomId);
+  const { isCopied, copy } = useClipboard({
+    timeout: COPY_FEEDBACK_DURATION,
+    onSuccess: () => toast.success('초대 코드가 복사되었습니다.'),
+    onError: () => toast.error('초대 코드 복사에 실패했습니다.'),
+  });
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const handleCopyInviteCode = () => {
+    if (!room?.inviteCode) {
+      return;
+    }
+
+    copy(room.inviteCode);
+  };
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') {
@@ -113,8 +138,18 @@ export default function PlayHeader() {
             </PopoverTrigger>
             <PopoverContent align="end" sideOffset={8} className="grid w-48 gap-2 p-2 sm:hidden">
               <PopoverClose asChild>
-                <Button type="button" variant="ghost" size="sm">
-                  <ClipboardCopy className="size-4" aria-hidden="true" />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCopyInviteCode}
+                  disabled={!room?.inviteCode}
+                >
+                  {isCopied ? (
+                    <Check className="size-4" aria-hidden="true" />
+                  ) : (
+                    <ClipboardCopy className="size-4" aria-hidden="true" />
+                  )}
                   <span>초대코드 복사</span>
                 </Button>
               </PopoverClose>
@@ -141,8 +176,19 @@ export default function PlayHeader() {
 
           {/* 데스크탑 기타 기능 */}
           <div className="hidden flex-wrap flex-row-reverse items-center justify-end gap-2 sm:flex">
-            <Button type="button" variant="ghost" size="sm" aria-label="초대코드 복사">
-              <ClipboardCopy className="size-4" aria-hidden="true" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={isCopied ? '초대 코드 복사 완료' : '초대코드 복사'}
+              onClick={handleCopyInviteCode}
+              disabled={!room?.inviteCode}
+            >
+              {isCopied ? (
+                <Check className="size-4" aria-hidden="true" />
+              ) : (
+                <ClipboardCopy className="size-4" aria-hidden="true" />
+              )}
             </Button>
             <Button type="button" variant="primary" size="sm">
               <Play className="size-4" aria-hidden="true" />

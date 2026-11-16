@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import useRoom from '@/entities/room/api/useRoom';
 import { createMockRoom } from '@/entities/room/model/mock';
 import { useLeaveRoom } from '@/features/leave-room';
+import useClipboard from '@/shared/lib/useClipboard';
+import { toast } from '@/shared/ui/Toast';
 import { PlayHeader } from '@/widgets/play-header';
 
 vi.mock('@/entities/room/api/useRoom', () => ({
@@ -16,6 +18,17 @@ vi.mock('@/features/leave-room', () => ({
 
 vi.mock('@/features/view-room-dashboard', () => ({
   RoomDashboard: () => <div data-testid="room-dashboard" />,
+}));
+
+vi.mock('@/shared/lib/useClipboard', () => ({
+  default: vi.fn(),
+}));
+
+vi.mock('@/shared/ui/Toast', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
@@ -70,9 +83,14 @@ const mockRoom = createMockRoom();
 
 describe('PlayHeader', () => {
   const mockLeaveRoom = vi.fn();
+  const mockCopy = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useClipboard).mockReturnValue({
+      isCopied: false,
+      copy: mockCopy,
+    });
     vi.mocked(useRoom).mockReturnValue({
       data: mockRoom,
       isPending: false,
@@ -226,6 +244,67 @@ describe('PlayHeader', () => {
       render(<PlayHeader />);
 
       expect(screen.getByRole('heading', { level: 1, name: '채팅방' })).toBeInTheDocument();
+    });
+  });
+
+  describe('초대 코드 복사 기능', () => {
+    it('채팅방 정보가 없으면 초대 코드 복사 버튼이 비활성화되어야 한다', () => {
+      vi.mocked(useRoom).mockReturnValue({
+        data: undefined,
+        isPending: true,
+        isError: false,
+      } as unknown as ReturnType<typeof useRoom>);
+
+      render(<PlayHeader />);
+
+      expect(screen.getByRole('button', { name: '초대코드 복사' })).toBeDisabled();
+    });
+
+    it('초대 코드 복사가 완료되면 버튼에 복사 완료 상태를 표시해야 한다', () => {
+      vi.mocked(useClipboard).mockReturnValue({
+        isCopied: true,
+        copy: mockCopy,
+      });
+
+      render(<PlayHeader />);
+
+      expect(screen.getByRole('button', { name: '초대 코드 복사 완료' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '초대코드 복사' })).not.toBeInTheDocument();
+    });
+
+    it('초대 코드 복사 버튼을 클릭하면 copy 함수를 호출해야 한다', () => {
+      render(<PlayHeader />);
+
+      fireEvent.click(screen.getByRole('button', { name: '초대코드 복사' }));
+
+      expect(mockCopy).toHaveBeenCalledWith(mockRoom.inviteCode);
+    });
+
+    it('모바일 메뉴에서도 초대 코드를 복사할 수 있어야 한다', () => {
+      render(<PlayHeader />);
+
+      fireEvent.click(screen.getByRole('button', { name: '기타 기능 메뉴 열기' }));
+      fireEvent.click(screen.getByText('초대코드 복사'));
+
+      expect(mockCopy).toHaveBeenCalledWith(mockRoom.inviteCode);
+    });
+
+    it('초대 코드 복사에 성공하면 성공 토스트를 노출해야 한다', () => {
+      render(<PlayHeader />);
+
+      const params = vi.mocked(useClipboard).mock.calls[0]?.[0];
+      params?.onSuccess?.();
+
+      expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+
+    it('초대 코드 복사에 실패하면 실패 토스트를 노출해야 한다', () => {
+      render(<PlayHeader />);
+
+      const params = vi.mocked(useClipboard).mock.calls[0]?.[0];
+      params?.onError?.(new Error('복사 실패'));
+
+      expect(toast.error).toHaveBeenCalledTimes(1);
     });
   });
 });
