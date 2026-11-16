@@ -120,7 +120,7 @@ export const AUTH_USER_ALREADY_EXISTS_ERROR = {
 
 export const ROOM_NOT_FOUND_ERROR = {
   code: ERROR_CODES.ROOM.NOT_FOUND,
-  message: '유효하지 않은 초대 코드입니다.',
+  message: '채팅방을 찾을 수 없습니다.',
 } as const;
 
 export const ROOM_FULL_ERROR = {

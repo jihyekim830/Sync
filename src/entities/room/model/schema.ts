@@ -1,7 +1,6 @@
 import z from 'zod';
 
 // Room
-
 export const RoomIdSchema = z.uuid();
 export type RoomId = z.infer<typeof RoomIdSchema>;
 
@@ -28,8 +27,7 @@ export const RoomSchema = RawRoomSchema.transform((db) => ({
 }));
 export type Room = z.infer<typeof RoomSchema>;
 
-// insert
-
+// Room Insert
 export const RawRoomInsertArgsSchema = RawRoomSchema.pick({
   host_id: true,
   invite_code: true,
@@ -53,8 +51,7 @@ export const RoomInsertResultSchema = RawRoomInsertResultSchema.transform((db) =
 }));
 export type RoomInsertResult = z.infer<typeof RoomInsertResultSchema>;
 
-// enter
-
+// Room Enter
 export const RawRoomSelectByInviteCodeResultSchema = RawRoomSchema.pick({
   id: true,
   status: true,
@@ -78,3 +75,10 @@ export const RoomEnterResultSchema = RawRoomEnterResultSchema.transform((db) => 
   id: db.id,
 }));
 export type RoomEnterResult = z.infer<typeof RoomEnterResultSchema>;
+
+// Room Select By Id
+export const RawRoomSelectByIdResultSchema = RawRoomSchema;
+export type RawRoomSelectByIdResult = z.infer<typeof RawRoomSelectByIdResultSchema>;
+
+export const RoomSelectByIdResultSchema = RoomSchema;
+export type RoomSelectByIdResult = z.infer<typeof RoomSelectByIdResultSchema>;

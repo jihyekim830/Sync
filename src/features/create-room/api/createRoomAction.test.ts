@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { insertRoom } from '@/entities/room/api/db-queries';
+import { MOCK_ROOM_ID, MOCK_ROOM_NAME } from '@/entities/room/model/mock';
 import { type RoomInsertResult } from '@/entities/room/model/schema';
+import { MOCK_USER_ID } from '@/entities/user/model/mock';
 import createRoomAction from '@/features/create-room/api/createRoomAction';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';
@@ -20,11 +22,8 @@ vi.mock('@/entities/room/api/db-queries', () => ({
   insertRoom: vi.fn(),
 }));
 
-const MOCK_USER_ID = 'real-user-id';
-const MOCK_ROOM_NAME = '새 채팅방';
-
 const MOCK_CREATED_ROOM = {
-  id: '12345678-1234-4321-abcd-123456789abc',
+  id: MOCK_ROOM_ID,
   invite_code: 'MOCK_NANOID_123',
 };
 

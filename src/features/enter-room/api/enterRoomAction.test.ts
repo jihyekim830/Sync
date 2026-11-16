@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { selectRoomByInviteCode } from '@/entities/room/api/db-queries';
+import { createMockRawRoom, MOCK_ROOM_ID, MOCK_ROOM_INVITE_CODE } from '@/entities/room/model/mock';
 import { type RoomEnterResult } from '@/entities/room/model/schema';
 import { selectRoomMemberCount, upsertRoomMember } from '@/entities/room-member/api/db-queries';
+import { MOCK_USER_ID } from '@/entities/user/model/mock';
 import enterRoomAction from '@/features/enter-room/api/enterRoomAction';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';
@@ -29,15 +31,8 @@ vi.mock('@/entities/room-member/api/db-queries', () => ({
   upsertRoomMember: vi.fn(),
 }));
 
-const MOCK_USER_ID = '22345678-1234-4321-abcd-123456789abc';
-const MOCK_ROOM_ID = '12345678-1234-4321-abcd-123456789abc';
-const VALID_INVITE_CODE = 'SYNC-ROOM';
-
-const MOCK_ROOM = {
-  id: MOCK_ROOM_ID,
-  status: 'WAITING' as const,
-  max_user: 15,
-};
+const { id, status, max_user } = createMockRawRoom();
+const MOCK_ROOM = { id, status, max_user };
 
 describe('enterRoomAction', () => {
   const mockState: ActionState<RoomEnterResult> = { status: 'idle', data: null, error: null };
@@ -81,7 +76,7 @@ describe('enterRoomAction', () => {
     } as unknown as Awaited<ReturnType<typeof createServerClient>>);
 
     const formData = new FormData();
-    formData.set('inviteCode', VALID_INVITE_CODE);
+    formData.set('inviteCode', MOCK_ROOM_INVITE_CODE);
 
     const result = await enterRoomAction(mockState, formData);
 
@@ -186,7 +181,7 @@ describe('enterRoomAction', () => {
     });
 
     const formData = new FormData();
-    formData.set('inviteCode', VALID_INVITE_CODE);
+    formData.set('inviteCode', MOCK_ROOM_INVITE_CODE);
 
     const result = await enterRoomAction(mockState, formData);
 
@@ -213,7 +208,7 @@ describe('enterRoomAction', () => {
     });
 
     const formData = new FormData();
-    formData.set('inviteCode', VALID_INVITE_CODE);
+    formData.set('inviteCode', MOCK_ROOM_INVITE_CODE);
 
     const result = await enterRoomAction(mockState, formData);
 
@@ -240,7 +235,7 @@ describe('enterRoomAction', () => {
     });
 
     const formData = new FormData();
-    formData.set('inviteCode', VALID_INVITE_CODE);
+    formData.set('inviteCode', MOCK_ROOM_INVITE_CODE);
 
     const result = await enterRoomAction(mockState, formData);
 

@@ -1,23 +1,51 @@
 'use client';
 
-import { ClipboardCopy, DoorOpen, Ellipsis, ListChecks, Menu, Play, Plus } from 'lucide-react';
+import {
+  Check,
+  ClipboardCopy,
+  DoorOpen,
+  Ellipsis,
+  ListChecks,
+  Menu,
+  Play,
+  Plus,
+} from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import useRoom from '@/entities/room/api/useRoom';
 import { useLeaveRoom } from '@/features/leave-room';
 import { RoomDashboard } from '@/features/view-room-dashboard';
+import useClipboard from '@/shared/lib/useClipboard';
 import { Button } from '@/shared/ui/Button';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/ui/Popover';
 import { Sheet } from '@/shared/ui/Sheet';
+import Skeleton from '@/shared/ui/Skeleton';
+import { toast } from '@/shared/ui/Toast';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
+const COPY_FEEDBACK_DURATION = 2000;
 
 export default function PlayHeader() {
   const params = useParams<{ id: string }>();
   const roomId = params?.id ?? '';
+  const { data: room, isPending: isRoomPending } = useRoom({ roomId });
   const { leaveRoom, isPending } = useLeaveRoom(roomId);
+  const { isCopied, copy } = useClipboard({
+    timeout: COPY_FEEDBACK_DURATION,
+    onSuccess: () => toast.success('초대 코드가 복사되었습니다.'),
+    onError: () => toast.error('초대 코드 복사에 실패했습니다.'),
+  });
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const handleCopyInviteCode = () => {
+    if (!room?.inviteCode) {
+      return;
+    }
+
+    copy(room.inviteCode);
+  };
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') {
@@ -70,9 +98,15 @@ export default function PlayHeader() {
           <RoomDashboard roomId={roomId} />
         </Sheet>
 
-        <h1 className="min-w-0 flex-1 truncate px-1 text-center font-heading text-lg font-semibold sm:text-left sm:text-xl md:text-2xl">
-          채팅방 이름
-        </h1>
+        {isRoomPending ? (
+          <div className="flex min-w-0 flex-1 justify-center px-1 sm:justify-start">
+            <Skeleton data-testid="room-name-skeleton" className="h-7 w-36 sm:h-8 sm:w-48" />
+          </div>
+        ) : (
+          <h1 className="min-w-0 flex-1 truncate px-1 text-center font-heading text-lg font-semibold sm:text-left sm:text-xl md:text-2xl">
+            {room?.name ?? '채팅방'}
+          </h1>
+        )}
 
         {/* 메뉴 */}
         <div className="flex shrink-0 items-center gap-2 sm:flex-row-reverse">
@@ -104,49 +138,84 @@ export default function PlayHeader() {
             </PopoverTrigger>
             <PopoverContent align="end" sideOffset={8} className="grid w-48 gap-2 p-2 sm:hidden">
               <PopoverClose asChild>
-                <Button type="button" variant="ghost" size="sm">
-                  <ClipboardCopy className="size-4" aria-hidden="true" />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCopyInviteCode}
+                  disabled={!room?.inviteCode}
+                >
+                  {isCopied ? (
+                    <Check className="size-4" aria-hidden="true" />
+                  ) : (
+                    <ClipboardCopy className="size-4" aria-hidden="true" />
+                  )}
                   <span>초대코드 복사</span>
                 </Button>
               </PopoverClose>
-              <PopoverClose asChild>
-                <Button type="button" variant="primary" size="sm">
+              <div className="relative grid gap-2">
+                <Button type="button" variant="primary" size="sm" disabled>
                   <Play className="size-4" aria-hidden="true" />
                   퀴즈 시작
                 </Button>
-              </PopoverClose>
-              <PopoverClose asChild>
-                <Button type="button" variant="secondary" size="sm">
+                <Button type="button" variant="secondary" size="sm" disabled>
                   <ListChecks className="size-4" aria-hidden="true" />
                   퀴즈 목록 조회
                 </Button>
-              </PopoverClose>
-              <PopoverClose asChild>
-                <Button type="button" variant="secondary" size="sm">
+                <Button type="button" variant="secondary" size="sm" disabled>
                   <Plus className="size-4" aria-hidden="true" />
                   퀴즈 만들기
                 </Button>
-              </PopoverClose>
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 flex items-center justify-center rounded-md bg-muted/75 backdrop-blur-[1px]"
+                >
+                  <span className="rounded-full bg-background/90 px-2.5 py-0.5 text-xs font-medium text-muted-foreground shadow-xs">
+                    준비 중
+                  </span>
+                </div>
+              </div>
             </PopoverContent>
           </Popover>
 
           {/* 데스크탑 기타 기능 */}
           <div className="hidden flex-wrap flex-row-reverse items-center justify-end gap-2 sm:flex">
-            <Button type="button" variant="ghost" size="sm" aria-label="초대코드 복사">
-              <ClipboardCopy className="size-4" aria-hidden="true" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={isCopied ? '초대 코드 복사 완료' : '초대코드 복사'}
+              onClick={handleCopyInviteCode}
+              disabled={!room?.inviteCode}
+            >
+              {isCopied ? (
+                <Check className="size-4" aria-hidden="true" />
+              ) : (
+                <ClipboardCopy className="size-4" aria-hidden="true" />
+              )}
             </Button>
-            <Button type="button" variant="primary" size="sm">
-              <Play className="size-4" aria-hidden="true" />
-              퀴즈 시작
-            </Button>
-            <Button type="button" variant="secondary" size="sm">
-              <ListChecks className="size-4" aria-hidden="true" />
-              퀴즈 목록 조회
-            </Button>
-            <Button type="button" variant="secondary" size="sm">
-              <Plus className="size-4" aria-hidden="true" />
-              퀴즈 만들기
-            </Button>
+            <div className="relative flex flex-wrap flex-row-reverse items-center gap-2">
+              <Button type="button" variant="primary" size="sm" disabled>
+                <Play className="size-4" aria-hidden="true" />
+                퀴즈 시작
+              </Button>
+              <Button type="button" variant="secondary" size="sm" disabled>
+                <ListChecks className="size-4" aria-hidden="true" />
+                퀴즈 목록 조회
+              </Button>
+              <Button type="button" variant="secondary" size="sm" disabled>
+                <Plus className="size-4" aria-hidden="true" />
+                퀴즈 만들기
+              </Button>
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center rounded-md bg-muted/75 backdrop-blur-[1px]"
+              >
+                <span className="rounded-full bg-background/90 px-2.5 py-0.5 text-xs font-medium text-muted-foreground shadow-xs">
+                  준비 중
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>

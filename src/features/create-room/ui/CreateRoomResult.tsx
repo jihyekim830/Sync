@@ -2,9 +2,11 @@
 
 import { Check, CheckCircle2, Copy, LogIn } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
+import useClipboard from '@/shared/lib/useClipboard';
 import { Button } from '@/shared/ui/Button';
+import { toast } from '@/shared/ui/Toast';
 
 interface CreateRoomResultProps {
   roomId: string;
@@ -20,35 +22,18 @@ export default function CreateRoomResult({
   onLoadingChange,
 }: CreateRoomResultProps) {
   const router = useRouter();
-  const [isCopied, setIsCopied] = useState(false);
   const [isEntering, setIsEntering] = useState(false);
-  const copyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { isCopied, copy } = useClipboard({
+    timeout: COPY_FEEDBACK_DURATION,
+    onSuccess: () => toast.success('초대 코드가 복사되었습니다.'),
+    onError: () => toast.error('초대 코드 복사에 실패했습니다.'),
+  });
 
   const handleEnterRoom = () => {
     setIsEntering(true);
     onLoadingChange?.(true);
     router.push(`/rooms/${roomId}`);
   };
-
-  const handleCopyInviteCode = async () => {
-    await navigator.clipboard.writeText(inviteCode);
-    setIsCopied(true);
-
-    if (copyFeedbackTimerRef.current) return;
-
-    copyFeedbackTimerRef.current = setTimeout(() => {
-      setIsCopied(false);
-      copyFeedbackTimerRef.current = null;
-    }, COPY_FEEDBACK_DURATION);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (copyFeedbackTimerRef.current) {
-        clearTimeout(copyFeedbackTimerRef.current);
-      }
-    };
-  }, []);
 
   return (
     <div aria-label="채팅방 생성 결과" className="grid gap-5">
@@ -82,7 +67,7 @@ export default function CreateRoomResult({
             variant="outline"
             className=""
             aria-label={isCopied ? '초대 코드 복사 완료' : '초대 코드 복사하기'}
-            onClick={handleCopyInviteCode}
+            onClick={() => copy(inviteCode)}
           >
             {isCopied ? (
               <Check className="size-4" aria-hidden="true" />
