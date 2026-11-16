@@ -3,9 +3,8 @@ import { AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { GET } from '@/app/api/rooms/[roomId]/route';
 import { selectRoomById } from '@/entities/room/api/db-queries';
-import { type RawRoomSelectByIdResult } from '@/entities/room/model/schema';
+import { createMockRawRoom, MOCK_ROOM_ID } from '@/entities/room/model/mock';
 import { selectRoomMemberExistsByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
-import { MOCK_ROOM_ID } from '@/entities/room-member/model/mock';
 import { MOCK_USER_ID } from '@/entities/user/model/mock';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import {
@@ -47,14 +46,7 @@ function mockUserSession(userId: string | null) {
   } as unknown as Awaited<ReturnType<typeof createServerClient>>);
 }
 
-const mockRoom: RawRoomSelectByIdResult = {
-  id: MOCK_ROOM_ID,
-  host_id: MOCK_USER_ID,
-  invite_code: 'SYNC-1234',
-  name: '테스트 채팅방',
-  status: 'WAITING',
-  max_user: 8,
-};
+const mockRoom = createMockRawRoom();
 
 describe('GET /api/rooms/[roomId]', () => {
   beforeEach(() => {

@@ -2,9 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import useRoom from '@/entities/room/api/useRoom';
-import { type RoomSelectByIdResult } from '@/entities/room/model/schema';
-import { MOCK_ROOM_ID } from '@/entities/room-member/model/mock';
-import { MOCK_USER_ID } from '@/entities/user/model/mock';
+import { createMockRoom } from '@/entities/room/model/mock';
 import { useLeaveRoom } from '@/features/leave-room';
 import { PlayHeader } from '@/widgets/play-header';
 
@@ -68,14 +66,7 @@ function mockMatchMedia() {
   };
 }
 
-const mockRoom: RoomSelectByIdResult = {
-  id: MOCK_ROOM_ID,
-  hostId: MOCK_USER_ID,
-  inviteCode: 'SYNC-1234',
-  name: '테스트 채팅방',
-  status: 'WAITING',
-  maxUser: 8,
-};
+const mockRoom = createMockRoom();
 
 describe('PlayHeader', () => {
   const mockLeaveRoom = vi.fn();

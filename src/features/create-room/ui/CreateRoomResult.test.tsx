@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
-import { MOCK_ROOM_ID } from '@/entities/room-member/model/mock';
+import { MOCK_ROOM_ID } from '@/entities/room/model/mock';
 import CreateRoomResult from '@/features/create-room/ui/CreateRoomResult';
 
 const push = vi.fn();
