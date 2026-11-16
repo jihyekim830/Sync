@@ -4,17 +4,20 @@ import { ClipboardCopy, DoorOpen, Ellipsis, ListChecks, Menu, Play, Plus } from 
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import useRoom from '@/entities/room/api/useRoom';
 import { useLeaveRoom } from '@/features/leave-room';
 import { RoomDashboard } from '@/features/view-room-dashboard';
 import { Button } from '@/shared/ui/Button';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/ui/Popover';
 import { Sheet } from '@/shared/ui/Sheet';
+import Skeleton from '@/shared/ui/Skeleton';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
 
 export default function PlayHeader() {
   const params = useParams<{ id: string }>();
   const roomId = params?.id ?? '';
+  const { data: room, isPending: isRoomPending } = useRoom({ roomId });
   const { leaveRoom, isPending } = useLeaveRoom(roomId);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -70,9 +73,15 @@ export default function PlayHeader() {
           <RoomDashboard roomId={roomId} />
         </Sheet>
 
-        <h1 className="min-w-0 flex-1 truncate px-1 text-center font-heading text-lg font-semibold sm:text-left sm:text-xl md:text-2xl">
-          채팅방 이름
-        </h1>
+        {isRoomPending ? (
+          <div className="flex min-w-0 flex-1 justify-center px-1 sm:justify-start">
+            <Skeleton data-testid="room-name-skeleton" className="h-7 w-36 sm:h-8 sm:w-48" />
+          </div>
+        ) : (
+          <h1 className="min-w-0 flex-1 truncate px-1 text-center font-heading text-lg font-semibold sm:text-left sm:text-xl md:text-2xl">
+            {room?.name ?? '채팅방'}
+          </h1>
+        )}
 
         {/* 메뉴 */}
         <div className="flex shrink-0 items-center gap-2 sm:flex-row-reverse">
