@@ -153,24 +153,28 @@ export default function PlayHeader() {
                   <span>초대코드 복사</span>
                 </Button>
               </PopoverClose>
-              <PopoverClose asChild>
-                <Button type="button" variant="primary" size="sm">
+              <div className="relative grid gap-2">
+                <Button type="button" variant="primary" size="sm" disabled>
                   <Play className="size-4" aria-hidden="true" />
                   퀴즈 시작
                 </Button>
-              </PopoverClose>
-              <PopoverClose asChild>
-                <Button type="button" variant="secondary" size="sm">
+                <Button type="button" variant="secondary" size="sm" disabled>
                   <ListChecks className="size-4" aria-hidden="true" />
                   퀴즈 목록 조회
                 </Button>
-              </PopoverClose>
-              <PopoverClose asChild>
-                <Button type="button" variant="secondary" size="sm">
+                <Button type="button" variant="secondary" size="sm" disabled>
                   <Plus className="size-4" aria-hidden="true" />
                   퀴즈 만들기
                 </Button>
-              </PopoverClose>
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 flex items-center justify-center rounded-md bg-muted/75 backdrop-blur-[1px]"
+                >
+                  <span className="rounded-full bg-background/90 px-2.5 py-0.5 text-xs font-medium text-muted-foreground shadow-xs">
+                    준비 중
+                  </span>
+                </div>
+              </div>
             </PopoverContent>
           </Popover>
 
@@ -190,18 +194,28 @@ export default function PlayHeader() {
                 <ClipboardCopy className="size-4" aria-hidden="true" />
               )}
             </Button>
-            <Button type="button" variant="primary" size="sm">
-              <Play className="size-4" aria-hidden="true" />
-              퀴즈 시작
-            </Button>
-            <Button type="button" variant="secondary" size="sm">
-              <ListChecks className="size-4" aria-hidden="true" />
-              퀴즈 목록 조회
-            </Button>
-            <Button type="button" variant="secondary" size="sm">
-              <Plus className="size-4" aria-hidden="true" />
-              퀴즈 만들기
-            </Button>
+            <div className="relative flex flex-wrap flex-row-reverse items-center gap-2">
+              <Button type="button" variant="primary" size="sm" disabled>
+                <Play className="size-4" aria-hidden="true" />
+                퀴즈 시작
+              </Button>
+              <Button type="button" variant="secondary" size="sm" disabled>
+                <ListChecks className="size-4" aria-hidden="true" />
+                퀴즈 목록 조회
+              </Button>
+              <Button type="button" variant="secondary" size="sm" disabled>
+                <Plus className="size-4" aria-hidden="true" />
+                퀴즈 만들기
+              </Button>
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center rounded-md bg-muted/75 backdrop-blur-[1px]"
+              >
+                <span className="rounded-full bg-background/90 px-2.5 py-0.5 text-xs font-medium text-muted-foreground shadow-xs">
+                  준비 중
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
