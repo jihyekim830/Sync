@@ -4,7 +4,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import useRoom from '@/entities/room/api/useRoom';
 import { createMockRoom } from '@/entities/room/model/mock';
 import { useRoomMembers } from '@/entities/room-member/api/useRoomMembers';
-import useRoomMemberSubscription from '@/entities/room-member/api/useRoomMemberSubscription';
 import {
   createMockRoomMemberPresencePayload,
   createMockRoomMemberWithUser,
@@ -15,6 +14,7 @@ import {
 import { createMockUser } from '@/entities/user/model/mock';
 import { useUserStore } from '@/entities/user/model/store';
 import { RoomDashboard } from '@/features/view-room-dashboard';
+import useSyncRoomDashboard from '@/features/view-room-dashboard/api/useSyncRoomDashboard';
 
 vi.mock('@/entities/room/api/useRoom', () => ({
   default: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock('@/entities/room-member/api/useRoomMembers', () => ({
   useRoomMembers: vi.fn(),
 }));
 
-vi.mock('@/entities/room-member/api/useRoomMemberSubscription', () => ({
+vi.mock('@/features/view-room-dashboard/api/useSyncRoomDashboard', () => ({
   default: vi.fn(),
 }));
 
@@ -46,7 +46,7 @@ describe('RoomDashboard', () => {
     vi.mocked(useRoom).mockReturnValue({
       data: createMockRoom({ hostId: mockCurrentMember.userId }),
     } as unknown as ReturnType<typeof useRoom>);
-    vi.mocked(useRoomMemberSubscription).mockReturnValue({
+    vi.mocked(useSyncRoomDashboard).mockReturnValue({
       onlineMembers: {},
       channelStatus: 'CONNECTED',
     });
@@ -113,7 +113,7 @@ describe('RoomDashboard', () => {
         data: mockMembers,
       } as unknown as ReturnType<typeof useRoomMembers>);
 
-      vi.mocked(useRoomMemberSubscription).mockReturnValue({
+      vi.mocked(useSyncRoomDashboard).mockReturnValue({
         onlineMembers: {
           [mockCurrentMember.user.id]: createMockRoomMemberPresencePayload(),
         },

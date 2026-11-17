@@ -7,8 +7,8 @@ import { QueryErrorResetBoundary } from '@tanstack/react-query';
 
 import useRoom from '@/entities/room/api/useRoom';
 import { useRoomMembers } from '@/entities/room-member/api/useRoomMembers';
-import useRoomMemberSubscription from '@/entities/room-member/api/useRoomMemberSubscription';
 import { useUserStore } from '@/entities/user/model/store';
+import useSyncRoomDashboard from '@/features/view-room-dashboard/api/useSyncRoomDashboard';
 import getRoomMemberList from '@/features/view-room-dashboard/model/getRoomMemberList';
 import useIsClient from '@/shared/lib/useIsClient';
 import { cn } from '@/shared/lib/utils';
@@ -78,7 +78,7 @@ function RoomMemberListContent({ roomId }: RoomDashboardProps) {
   const currentUser = useUserStore((state) => state.user);
   const { data: room } = useRoom({ roomId });
   const { data: members } = useRoomMembers({ roomId });
-  const { onlineMembers, channelStatus } = useRoomMemberSubscription({
+  const { onlineMembers, channelStatus } = useSyncRoomDashboard({
     roomId,
     user: currentUser,
   });

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 
+import { roomKeys } from '@/entities/room/api/query-keys';
 import { roomMemberKeys } from '@/entities/room-member/api/query-keys';
-import useRoomMemberSubscription from '@/entities/room-member/api/useRoomMemberSubscription';
 import {
   createMockRoomMemberPresencePayload,
   createMockRoomMemberWithUser,
@@ -19,6 +19,7 @@ import {
   type RoomMemberPresenceUser,
 } from '@/entities/room-member/model/types';
 import useRoomMemberCacheActions from '@/entities/room-member/model/useRoomMemberCacheActions';
+import useSyncRoomDashboard from '@/features/view-room-dashboard/api/useSyncRoomDashboard';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/lib/test-utils';
 import { toast } from '@/shared/ui/Toast';
 
@@ -61,7 +62,7 @@ vi.mock('@/shared/ui/Toast', () => ({
   },
 }));
 
-describe('useRoomMemberSubscription', () => {
+describe('useSyncRoomDashboard', () => {
   let queryClient: QueryClient;
 
   const mockUser: RoomMemberPresenceUser = {
@@ -81,19 +82,19 @@ describe('useRoomMemberSubscription', () => {
 
   describe('채널 라이프사이클', () => {
     it('유저 정보가 있으면 채널을 구독한다', () => {
-      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+      renderHook(() => useSyncRoomDashboard({ roomId: MOCK_ROOM_ID, user: mockUser }), {
         wrapper: createQueryWrapper(queryClient),
       });
 
       expect(useRoomMemberCacheActions).toHaveBeenCalledWith({ roomId: MOCK_ROOM_ID });
       expect(mockSubscribe).toHaveBeenCalledWith(MOCK_ROOM_ID, mockUser, {
-        onMemberLeft: mockRemoveMember,
+        onMemberLeft: expect.any(Function),
       });
     });
 
     it('언마운트 시 채널을 구독 해제한다', () => {
       const { unmount } = renderHook(
-        () => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }),
+        () => useSyncRoomDashboard({ roomId: MOCK_ROOM_ID, user: mockUser }),
         { wrapper: createQueryWrapper(queryClient) },
       );
 
@@ -104,10 +105,10 @@ describe('useRoomMemberSubscription', () => {
   });
 
   describe('연결 상태 관리', () => {
-    it('에러 발생 시 참여자 목록 캐시를 무효화한다', () => {
+    it('에러 발생 시 참여자 목록 및 방 정보 캐시를 무효화한다', () => {
       const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+      renderHook(() => useSyncRoomDashboard({ roomId: MOCK_ROOM_ID, user: mockUser }), {
         wrapper: createQueryWrapper(queryClient),
       });
 
@@ -118,12 +119,15 @@ describe('useRoomMemberSubscription', () => {
       expect(invalidateQueriesSpy).toHaveBeenCalledWith({
         queryKey: roomMemberKeys.list(MOCK_ROOM_ID),
       });
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+        queryKey: roomKeys.detail(MOCK_ROOM_ID),
+      });
     });
   });
 
   describe('접속 알림 관리', () => {
     it('온라인 멤버 목록에 새로운 참여자가 추가되면 접속 알림을 노출한다', () => {
-      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+      renderHook(() => useSyncRoomDashboard({ roomId: MOCK_ROOM_ID, user: mockUser }), {
         wrapper: createQueryWrapper(queryClient),
       });
 
@@ -156,7 +160,7 @@ describe('useRoomMemberSubscription', () => {
     });
 
     it('온라인 멤버 목록에 본인이 추가되면 접속 알림을 노출하지 않는다', () => {
-      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+      renderHook(() => useSyncRoomDashboard({ roomId: MOCK_ROOM_ID, user: mockUser }), {
         wrapper: createQueryWrapper(queryClient),
       });
 
@@ -174,7 +178,7 @@ describe('useRoomMemberSubscription', () => {
     });
 
     it('최초 접속 시 기존 온라인 멤버들에 대한 접속 알림은 노출하지 않는다', () => {
-      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+      renderHook(() => useSyncRoomDashboard({ roomId: MOCK_ROOM_ID, user: mockUser }), {
         wrapper: createQueryWrapper(queryClient),
       });
 
@@ -201,7 +205,7 @@ describe('useRoomMemberSubscription', () => {
       queryClient.setQueryData(roomMemberKeys.list(MOCK_ROOM_ID), [createMockRoomMemberWithUser()]);
       const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+      renderHook(() => useSyncRoomDashboard({ roomId: MOCK_ROOM_ID, user: mockUser }), {
         wrapper: createQueryWrapper(queryClient),
       });
 
@@ -246,7 +250,7 @@ describe('useRoomMemberSubscription', () => {
       ]);
       const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+      renderHook(() => useSyncRoomDashboard({ roomId: MOCK_ROOM_ID, user: mockUser }), {
         wrapper: createQueryWrapper(queryClient),
       });
 
@@ -275,36 +279,36 @@ describe('useRoomMemberSubscription', () => {
       expect(invalidateQueriesSpy).not.toHaveBeenCalled();
     });
 
-    it('참여자 목록 캐시가 비어 있으면 새로운 참여자가 접속해도 캐시를 무효화하지 않는다', () => {
-      const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
-
-      renderHook(() => useRoomMemberSubscription({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+    it('멤버가 퇴장하면 참여자 목록 캐시에서 제거한다', () => {
+      renderHook(() => useSyncRoomDashboard({ roomId: MOCK_ROOM_ID, user: mockUser }), {
         wrapper: createQueryWrapper(queryClient),
       });
 
+      const subscribeOptions = mockSubscribe.mock.calls[0]?.[2];
       act(() => {
-        testStore.setState({
-          channelStatus: 'CONNECTED',
-          isInitialSyncDone: true,
-          onlineMembers: {
-            [mockUser.id]: createMockRoomMemberPresencePayload(),
-          },
-        });
+        subscribeOptions?.onMemberLeft?.(MOCK_ANOTHER_ROOM_MEMBER_USER_ID);
       });
 
-      act(() => {
-        testStore.setState({
-          onlineMembers: {
-            [mockUser.id]: createMockRoomMemberPresencePayload(),
-            [MOCK_ANOTHER_ROOM_MEMBER_USER_ID]: createMockRoomMemberPresencePayload({
-              userId: MOCK_ANOTHER_ROOM_MEMBER_USER_ID,
-              nickname: MOCK_ANOTHER_ROOM_MEMBER_NICKNAME,
-            }),
-          },
-        });
+      expect(mockRemoveMember).toHaveBeenCalledWith(MOCK_ANOTHER_ROOM_MEMBER_USER_ID);
+    });
+  });
+
+  describe('방 정보 캐시 관리', () => {
+    it('멤버가 퇴장하면 방 정보 캐시를 무효화한다', () => {
+      const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+      renderHook(() => useSyncRoomDashboard({ roomId: MOCK_ROOM_ID, user: mockUser }), {
+        wrapper: createQueryWrapper(queryClient),
       });
 
-      expect(invalidateQueriesSpy).not.toHaveBeenCalled();
+      const subscribeOptions = mockSubscribe.mock.calls[0]?.[2];
+      act(() => {
+        subscribeOptions?.onMemberLeft?.(MOCK_ANOTHER_ROOM_MEMBER_USER_ID);
+      });
+
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+        queryKey: roomKeys.detail(MOCK_ROOM_ID),
+      });
     });
   });
 });
