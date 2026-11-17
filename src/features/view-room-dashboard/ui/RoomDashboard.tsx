@@ -1,10 +1,11 @@
 'use client';
 
-import { UsersRound } from 'lucide-react';
+import { Crown, UsersRound } from 'lucide-react';
 import { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 
+import useRoom from '@/entities/room/api/useRoom';
 import { useRoomMembers } from '@/entities/room-member/api/useRoomMembers';
 import useRoomMemberSubscription from '@/entities/room-member/api/useRoomMemberSubscription';
 import { useUserStore } from '@/entities/user/model/store';
@@ -75,6 +76,7 @@ function RoomMemberListSkeleton() {
 
 function RoomMemberListContent({ roomId }: RoomDashboardProps) {
   const currentUser = useUserStore((state) => state.user);
+  const { data: room } = useRoom({ roomId });
   const { data: members } = useRoomMembers({ roomId });
   const { onlineMembers, channelStatus } = useRoomMemberSubscription({
     roomId,
@@ -108,6 +110,7 @@ function RoomMemberListContent({ roomId }: RoomDashboardProps) {
       <ul role="list" className="grid gap-2">
         {roomMemberList.map((member) => {
           const isOnline = member.isMe || member.status === 'ONLINE';
+          const isHost = room?.hostId === member.userId;
 
           return (
             <li
@@ -129,6 +132,7 @@ function RoomMemberListContent({ roomId }: RoomDashboardProps) {
                   )}
                   aria-hidden="true"
                 />
+                <span className="sr-only">{isOnline ? '온라인' : '오프라인'}</span>
               </div>
               <span className="text-sm font-medium truncate" title={member.user.nickname}>
                 {member.user.nickname}
@@ -141,7 +145,15 @@ function RoomMemberListContent({ roomId }: RoomDashboardProps) {
                   나
                 </span>
               )}
-              <span className="sr-only">{isOnline ? '온라인' : '오프라인'}</span>
+              {isHost && (
+                <>
+                  <Crown
+                    className="ml-auto size-3.5 shrink-0 fill-primary text-primary"
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">방장</span>
+                </>
+              )}
             </li>
           );
         })}
