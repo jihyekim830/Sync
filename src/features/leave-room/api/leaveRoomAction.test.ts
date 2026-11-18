@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type User } from '@supabase/supabase-js';
 
+import { deleteRoomMessageImages } from '@/entities/message/api/storage.server';
+import { selectRoomById } from '@/entities/room/api/db-queries';
+import { createMockRawRoom } from '@/entities/room/model/mock';
 import { deleteRoomMemberByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
 import { MOCK_ROOM_ID, MOCK_ROOM_MEMBER_USER_ID } from '@/entities/room-member/model/mock';
 import leaveRoomAction from '@/features/leave-room/api/leaveRoomAction';
@@ -10,6 +13,22 @@ import {
   INTERNAL_SERVER_ERROR,
   ROOM_ID_INVALID_ERROR,
 } from '@/shared/model/error';
+
+const { mockAfter } = vi.hoisted(() => ({
+  mockAfter: vi.fn((callback: () => void | Promise<void>) => callback()),
+}));
+
+vi.mock('next/server', () => ({
+  after: mockAfter,
+}));
+
+vi.mock('@/entities/message/api/storage.server', () => ({
+  deleteRoomMessageImages: vi.fn(),
+}));
+
+vi.mock('@/entities/room/api/db-queries', () => ({
+  selectRoomById: vi.fn(),
+}));
 
 vi.mock('@/entities/room-member/api/db-queries', () => ({
   deleteRoomMemberByRoomIdAndUserId: vi.fn(),
@@ -35,6 +54,14 @@ describe('leaveRoomAction', () => {
       error: null,
     });
     vi.mocked(deleteRoomMemberByRoomIdAndUserId).mockResolvedValue({
+      data: null,
+      error: null,
+    });
+    vi.mocked(selectRoomById).mockResolvedValue({
+      data: createMockRawRoom(),
+      error: null,
+    });
+    vi.mocked(deleteRoomMessageImages).mockResolvedValue({
       data: null,
       error: null,
     });
@@ -82,17 +109,77 @@ describe('leaveRoomAction', () => {
     });
   });
 
-  it('채팅방 퇴장에 성공하면 성공 상태를 반환해야 한다', async () => {
-    const result = await leaveRoomAction(MOCK_ROOM_ID);
+  describe('퇴장 성공 후 후속 처리', () => {
+    it('방이 아직 존재하면 Storage 이미지를 삭제하지 않아야 한다', async () => {
+      const result = await leaveRoomAction(MOCK_ROOM_ID);
 
-    expect(deleteRoomMemberByRoomIdAndUserId).toHaveBeenCalledWith({
-      room_id: MOCK_ROOM_ID,
-      user_id: MOCK_AUTH_USER.id,
+      expect(deleteRoomMemberByRoomIdAndUserId).toHaveBeenCalledWith({
+        room_id: MOCK_ROOM_ID,
+        user_id: MOCK_AUTH_USER.id,
+      });
+      expect(selectRoomById).toHaveBeenCalledWith(MOCK_ROOM_ID);
+      expect(mockAfter).not.toHaveBeenCalled();
+      expect(deleteRoomMessageImages).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        status: 'success',
+        data: null,
+        error: null,
+      });
     });
-    expect(result).toEqual({
-      status: 'success',
-      data: null,
-      error: null,
+
+    it('방이 존재하지 않으면 Storage 이미지를 삭제해야 한다', async () => {
+      vi.mocked(selectRoomById).mockResolvedValue({
+        data: null,
+        error: null,
+      });
+
+      const result = await leaveRoomAction(MOCK_ROOM_ID);
+
+      expect(mockAfter).toHaveBeenCalledTimes(1);
+      expect(deleteRoomMessageImages).toHaveBeenCalledWith(MOCK_ROOM_ID);
+      expect(result).toEqual({
+        status: 'success',
+        data: null,
+        error: null,
+      });
+    });
+
+    it('방 존재 여부 조회에 실패해도 Storage 이미지 삭제 없이 퇴장 성공 응답을 반환해야 한다', async () => {
+      vi.mocked(selectRoomById).mockResolvedValue({
+        data: null,
+        error: { code: 'PGRST500', message: 'Select Error' },
+      });
+
+      const result = await leaveRoomAction(MOCK_ROOM_ID);
+
+      expect(mockAfter).not.toHaveBeenCalled();
+      expect(deleteRoomMessageImages).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        status: 'success',
+        data: null,
+        error: null,
+      });
+    });
+
+    it('Storage 이미지 삭제에 실패해도 퇴장 성공 응답을 반환해야 한다', async () => {
+      vi.mocked(selectRoomById).mockResolvedValue({
+        data: null,
+        error: null,
+      });
+      vi.mocked(deleteRoomMessageImages).mockResolvedValue({
+        data: null,
+        error: INTERNAL_SERVER_ERROR,
+      });
+
+      const result = await leaveRoomAction(MOCK_ROOM_ID);
+
+      expect(mockAfter).toHaveBeenCalledTimes(1);
+      expect(deleteRoomMessageImages).toHaveBeenCalledWith(MOCK_ROOM_ID);
+      expect(result).toEqual({
+        status: 'success',
+        data: null,
+        error: null,
+      });
     });
   });
 });

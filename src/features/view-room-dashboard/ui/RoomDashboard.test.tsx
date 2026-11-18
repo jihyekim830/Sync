@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
+import useRoom from '@/entities/room/api/useRoom';
+import { createMockRoom } from '@/entities/room/model/mock';
 import { useRoomMembers } from '@/entities/room-member/api/useRoomMembers';
-import useRoomMemberSubscription from '@/entities/room-member/api/useRoomMemberSubscription';
 import {
   createMockRoomMemberPresencePayload,
   createMockRoomMemberWithUser,
@@ -13,12 +14,17 @@ import {
 import { createMockUser } from '@/entities/user/model/mock';
 import { useUserStore } from '@/entities/user/model/store';
 import { RoomDashboard } from '@/features/view-room-dashboard';
+import useSyncRoomDashboard from '@/features/view-room-dashboard/api/useSyncRoomDashboard';
+
+vi.mock('@/entities/room/api/useRoom', () => ({
+  default: vi.fn(),
+}));
 
 vi.mock('@/entities/room-member/api/useRoomMembers', () => ({
   useRoomMembers: vi.fn(),
 }));
 
-vi.mock('@/entities/room-member/api/useRoomMemberSubscription', () => ({
+vi.mock('@/features/view-room-dashboard/api/useSyncRoomDashboard', () => ({
   default: vi.fn(),
 }));
 
@@ -37,7 +43,10 @@ const mockMembers = [mockOtherMember, mockCurrentMember];
 describe('RoomDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useRoomMemberSubscription).mockReturnValue({
+    vi.mocked(useRoom).mockReturnValue({
+      data: createMockRoom({ hostId: mockCurrentMember.userId }),
+    } as unknown as ReturnType<typeof useRoom>);
+    vi.mocked(useSyncRoomDashboard).mockReturnValue({
       onlineMembers: {},
       channelStatus: 'CONNECTED',
     });
@@ -104,7 +113,7 @@ describe('RoomDashboard', () => {
         data: mockMembers,
       } as unknown as ReturnType<typeof useRoomMembers>);
 
-      vi.mocked(useRoomMemberSubscription).mockReturnValue({
+      vi.mocked(useSyncRoomDashboard).mockReturnValue({
         onlineMembers: {
           [mockCurrentMember.user.id]: createMockRoomMemberPresencePayload(),
         },
@@ -122,7 +131,7 @@ describe('RoomDashboard', () => {
       );
     });
 
-    it('본인을 식별할 수 있는 뱃지를 렌더링해야 한다', () => {
+    it('본인을 식별할 수 있는 배지를 렌더링해야 한다', () => {
       vi.mocked(useRoomMembers).mockReturnValue({
         data: mockMembers,
       } as unknown as ReturnType<typeof useRoomMembers>);
@@ -138,6 +147,27 @@ describe('RoomDashboard', () => {
 
       expect(currentMember).toHaveAttribute('aria-current', 'true');
       expect(otherMember).not.toHaveAttribute('aria-current');
+    });
+
+    it('호스트 유저를 식별할 수 있는 방장 배지를 렌더링해야 한다', () => {
+      vi.mocked(useRoomMembers).mockReturnValue({
+        data: mockMembers,
+      } as unknown as ReturnType<typeof useRoomMembers>);
+      vi.mocked(useRoom).mockReturnValue({
+        data: createMockRoom({ hostId: mockOtherMember.userId }),
+      } as unknown as ReturnType<typeof useRoom>);
+
+      render(<RoomDashboard roomId={MOCK_ROOM_ID} />);
+
+      const hostMember = screen.getByRole('listitem', {
+        name: mockOtherMember.user.nickname,
+      });
+      const normalMember = screen.getByRole('listitem', {
+        name: mockCurrentMember.user.nickname,
+      });
+
+      expect(within(hostMember).getByText('방장')).toBeInTheDocument();
+      expect(within(normalMember).queryByText('방장')).not.toBeInTheDocument();
     });
   });
 });
