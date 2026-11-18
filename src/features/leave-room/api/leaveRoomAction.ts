@@ -1,5 +1,9 @@
 'use server';
 
+import { after } from 'next/server';
+
+import { deleteRoomMessageImages } from '@/entities/message/api/storage.server';
+import { selectRoomById } from '@/entities/room/api/db-queries';
 import { deleteRoomMemberByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
 import { RoomMemberRoomIdSchema } from '@/entities/room-member/model/schema';
 import { getAuthenticatedUser } from '@/shared/api/auth';
@@ -31,7 +35,7 @@ export default async function leaveRoomAction(roomId: string): Promise<ActionSta
   });
 
   if (dbError) {
-    console.error('[DB Error in leaveRoomAction]:', {
+    console.error('[DB Error in leaving room]:', {
       roomId,
       userId: user.id,
       error: dbError,
@@ -41,6 +45,19 @@ export default async function leaveRoomAction(roomId: string): Promise<ActionSta
       data: null,
       error: INTERNAL_SERVER_ERROR,
     };
+  }
+
+  const { data: room, error: selectRoomError } = await selectRoomById(parsedRoomId.data);
+  if (selectRoomError) {
+    console.error('[DB Error in fetching room after leaving]:', {
+      roomId,
+      userId: user.id,
+      error: selectRoomError,
+    });
+  } else if (room === null) {
+    after(async () => {
+      await deleteRoomMessageImages(parsedRoomId.data);
+    });
   }
 
   return {
