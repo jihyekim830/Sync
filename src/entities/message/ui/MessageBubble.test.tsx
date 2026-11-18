@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import MessageBubble from '@/entities/message/ui/MessageBubble';
 
@@ -117,6 +117,42 @@ describe('MessageBubble', () => {
         type: failedMessage.type,
         content: failedMessage.content,
       });
+    });
+  });
+
+  describe('이미지 상세 보기 모달', () => {
+    const mockImageMessage = {
+      ...mockTextMessage,
+      content: 'https://example.com/test.png',
+      type: 'IMAGE' as const,
+    };
+
+    it('전송 완료된 이미지를 클릭하면 상세 보기 모달이 열려야 한다', () => {
+      render(<MessageBubble message={mockImageMessage} isMyMessage={false} />);
+
+      fireEvent.click(screen.getByRole('button', { name: '민서님이 전송한 이미지' }));
+
+      const dialog = screen.getByRole('dialog', { name: '민서님이 전송한 이미지' });
+      expect(dialog).toBeInTheDocument();
+      expect(dialog.querySelector(`img[src="${mockImageMessage.content}"]`)).toBeInTheDocument();
+    });
+
+    it('전송 중이거나 전송 실패한 이미지는 상세 보기 모달이 열리지 않아야 한다', () => {
+      const { rerender } = render(
+        <MessageBubble message={{ ...mockImageMessage, status: 'SENDING' }} isMyMessage={true} />,
+      );
+
+      expect(
+        screen.queryByRole('button', { name: '민서님이 전송한 이미지' }),
+      ).not.toBeInTheDocument();
+
+      rerender(
+        <MessageBubble message={{ ...mockImageMessage, status: 'FAILED' }} isMyMessage={true} />,
+      );
+
+      expect(
+        screen.queryByRole('button', { name: '민서님이 전송한 이미지' }),
+      ).not.toBeInTheDocument();
     });
   });
 });

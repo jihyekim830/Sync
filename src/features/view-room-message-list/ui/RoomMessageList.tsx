@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleArrowDown, ImageIcon } from 'lucide-react';
+import { CircleArrowDown, MessagesSquare } from 'lucide-react';
 import { Suspense, useRef } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
@@ -103,10 +103,10 @@ function RoomMessageListContent({ roomId }: RoomMessageListProps) {
           <div className="flex h-full min-h-80 items-center justify-center p-6">
             <div role="status" className="grid justify-items-center gap-3 text-center">
               <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <ImageIcon className="size-5" aria-hidden="true" />
+                <MessagesSquare className="size-6" aria-hidden="true" />
               </div>
               <p className="text-sm font-medium text-muted-foreground">
-                아직 메시지가 없습니다. 첫 메시지를 보내보세요.
+                새로운 메시지를 보내 볼까요?
               </p>
             </div>
           </div>
