@@ -112,6 +112,7 @@ describe('RoomMessageList', () => {
     renderRoomMessageList('room-1');
     expect(screen.queryAllByTestId('chat-message')).toHaveLength(0);
     expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.getByText('새로운 메시지를 보내 볼까요?')).toBeInTheDocument();
   });
 
   it('기본 상태(바닥)에서는 하단 이동 버튼을 렌더링하지 않아야 한다', () => {
