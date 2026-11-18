@@ -1,4 +1,7 @@
+'use client';
+
 import { CircleAlert, RotateCw, X } from 'lucide-react';
+import { useState } from 'react';
 
 import useResendFailedMessage from '@/entities/message/api/useResendFailedMessage';
 import { formatSentTime } from '@/entities/message/lib/format';
@@ -7,6 +10,7 @@ import useMessageCacheActions from '@/entities/message/model/useMessageCacheActi
 import { cn } from '@/shared/lib/utils';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
+import { Modal } from '@/shared/ui/Modal';
 
 interface MessageBubbleProps {
   message: MessageWithUserAndStatus;
@@ -32,6 +36,9 @@ export default function MessageBubble({ message, isMyMessage, onImageLoad }: Mes
   const isTextMessage = message.type === 'TEXT';
   const isSending = message.status === 'SENDING';
   const isFailed = message.status === 'FAILED';
+
+  const canOpenImageDetail = isImageMessage && !isSending && !isFailed;
+  const imageAlt = `${nickname}님이 전송한 이미지`;
 
   return (
     <li
@@ -68,17 +75,21 @@ export default function MessageBubble({ message, isMyMessage, onImageLoad }: Mes
               'opacity-50': isSending,
             })}
           >
-            {isImageMessage ? (
-              // Next.js 자체 이미지 최적화가 불필요하여 네이티브 img 태그를 사용합니다.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={message.content}
-                alt={`${nickname}님이 전송한 이미지`}
-                loading="lazy"
-                className="h-auto w-auto max-h-64 max-w-64 rounded-lg object-contain"
-                onLoad={onImageLoad}
-              />
-            ) : (
+            {isImageMessage &&
+              (canOpenImageDetail ? (
+                <ImageDetailModal src={message.content} alt={imageAlt} onLoad={onImageLoad} />
+              ) : (
+                // Next.js 자체 이미지 최적화가 불필요하여 네이티브 img 태그를 사용합니다.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={message.content}
+                  alt={imageAlt}
+                  loading="lazy"
+                  className="max-h-64 max-w-64 rounded-lg object-contain"
+                  onLoad={onImageLoad}
+                />
+              ))}
+            {isTextMessage && (
               <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>
             )}
           </div>
@@ -146,5 +157,45 @@ export default function MessageBubble({ message, isMyMessage, onImageLoad }: Mes
         </div>
       </div>
     </li>
+  );
+}
+
+interface ImageDetailModalProps {
+  src: string;
+  alt: string;
+  onLoad?: () => void;
+}
+
+function ImageDetailModal({ src, alt, onLoad }: ImageDetailModalProps) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="block cursor-zoom-in rounded-lg focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+        onClick={() => setIsOpen(true)}
+      >
+        {/* Next.js 자체 이미지 최적화가 불필요하여 네이티브 img 태그를 사용합니다. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          className="max-h-64 max-w-64 rounded-lg object-contain"
+          onLoad={onLoad}
+        />
+      </button>
+
+      <Modal open={isOpen} onOpenChange={setIsOpen} size="lg" showCloseButton title={alt}>
+        {/* Next.js 자체 이미지 최적화가 불필요하여 네이티브 img 태그를 사용합니다. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={alt}
+          className="mx-auto max-h-[75vh] max-w-full rounded-lg object-contain"
+        />
+      </Modal>
+    </>
   );
 }
