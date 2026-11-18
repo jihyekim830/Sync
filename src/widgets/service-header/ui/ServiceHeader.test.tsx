@@ -72,4 +72,37 @@ describe('ServiceHeader', () => {
       expect(logoutButton).toBeDisabled();
     });
   });
+
+  describe('회원탈퇴 모달', () => {
+    it('데스크탑 유저 메뉴에서 회원탈퇴 버튼을 클릭하면 확인 모달이 열려야 한다', () => {
+      render(<ServiceHeader />);
+
+      fireEvent.click(screen.getByRole('button', { name: '사용자 메뉴 열기' }));
+      fireEvent.click(screen.getByRole('button', { name: '회원탈퇴' }));
+
+      expect(screen.getByRole('dialog', { name: '회원탈퇴' })).toBeInTheDocument();
+    });
+
+    it('모바일 메뉴에서 회원탈퇴 버튼을 클릭하면 확인 모달이 열려야 한다', () => {
+      render(<ServiceHeader />);
+
+      fireEvent.click(screen.getByRole('button', { name: '모바일 메뉴 열기' }));
+      fireEvent.click(screen.getByRole('button', { name: '회원탈퇴' }));
+
+      expect(screen.getByRole('dialog', { name: '회원탈퇴' })).toBeInTheDocument();
+    });
+
+    it('확인 모달에서 취소 버튼을 클릭하면 모달이 닫혀야 한다', () => {
+      render(<ServiceHeader />);
+
+      fireEvent.click(screen.getByRole('button', { name: '사용자 메뉴 열기' }));
+      fireEvent.click(screen.getByRole('button', { name: '회원탈퇴' }));
+
+      expect(screen.getByRole('dialog', { name: '회원탈퇴' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: '취소' }));
+
+      expect(screen.queryByRole('dialog', { name: '회원탈퇴' })).not.toBeInTheDocument();
+    });
+  });
 });

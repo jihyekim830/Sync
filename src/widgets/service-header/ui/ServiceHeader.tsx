@@ -1,10 +1,11 @@
 'use client';
 
-import { ChevronDown, LogOut, Menu, User, X } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, UserX, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { useUserStore } from '@/entities/user/model/store';
+import { DeleteAccountModal } from '@/features/delete-account';
 import { useLogout } from '@/features/logout';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
@@ -17,6 +18,7 @@ export default function ServiceHeader() {
   const { logout, isPending } = useLogout();
   const [isDesktopMenuOpen, setIsDesktopMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isDeleteAccountModalOpen, setIsDeleteAccountModalOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') {
@@ -87,15 +89,6 @@ export default function ServiceHeader() {
 
               <div className="grid gap-1 pt-1">
                 <PopoverClose asChild>
-                  <Link
-                    href="/my-page"
-                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted"
-                  >
-                    <User className="size-4 text-muted-foreground" aria-hidden="true" />
-                    <span>마이페이지</span>
-                  </Link>
-                </PopoverClose>
-                <PopoverClose asChild>
                   <Button
                     type="button"
                     variant="ghost"
@@ -105,6 +98,17 @@ export default function ServiceHeader() {
                   >
                     <LogOut className="size-4" aria-hidden="true" />
                     <span>로그아웃</span>
+                  </Button>
+                </PopoverClose>
+                <PopoverClose asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-sm font-normal text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => setIsDeleteAccountModalOpen(true)}
+                  >
+                    <UserX className="size-4" aria-hidden="true" />
+                    <span>회원탈퇴</span>
                   </Button>
                 </PopoverClose>
               </div>
@@ -162,14 +166,6 @@ export default function ServiceHeader() {
                   </Link>
                 </li>
                 <li>
-                  <Link
-                    href="/my-page"
-                    className="flex items-center justify-center rounded-md py-3 text-foreground transition-colors hover:bg-muted"
-                  >
-                    마이페이지
-                  </Link>
-                </li>
-                <li>
                   <Button
                     type="button"
                     variant="ghost"
@@ -180,11 +176,26 @@ export default function ServiceHeader() {
                     로그아웃
                   </Button>
                 </li>
+                <li>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-auto w-full justify-center rounded-md py-3 text-base font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => setIsDeleteAccountModalOpen(true)}
+                  >
+                    회원탈퇴
+                  </Button>
+                </li>
               </ul>
             </div>
           </div>
         </nav>
       )}
+
+      <DeleteAccountModal
+        open={isDeleteAccountModalOpen}
+        onOpenChange={setIsDeleteAccountModalOpen}
+      />
     </header>
   );
 }
