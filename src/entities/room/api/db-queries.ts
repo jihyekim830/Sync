@@ -7,9 +7,12 @@ import {
   type RawRoomSelectByInviteCodeResult,
   RawRoomSelectByInviteCodeResultSchema,
 } from '@/entities/room/model/schema';
+import { createAdminClient } from '@/shared/lib/supabase/admin';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type DbResult } from '@/shared/model/db-query';
 import { ZOD_VALIDATION_ERROR } from '@/shared/model/error';
+
+import 'server-only';
 
 export async function insertRoom({
   host_id,
@@ -75,8 +78,9 @@ export async function selectRoomByInviteCode(
 
 export async function selectRoomById(
   roomId: string,
+  options?: { useAdmin?: boolean },
 ): Promise<DbResult<RawRoomSelectByIdResult | null>> {
-  const supabase = await createServerClient();
+  const supabase = options?.useAdmin ? createAdminClient() : await createServerClient();
 
   const { data, error } = await supabase
     .from('rooms')

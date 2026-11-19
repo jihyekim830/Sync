@@ -1,5 +1,6 @@
 'use client';
 
+import useDeleteAccount from '@/features/delete-account/api/useDeleteAccount';
 import { Button } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
 
@@ -9,20 +10,32 @@ interface DeleteAccountModalProps {
 }
 
 export default function DeleteAccountModal({ open, onOpenChange }: DeleteAccountModalProps) {
+  const { deleteAccount, isPending } = useDeleteAccount();
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (isPending) return;
+    onOpenChange(nextOpen);
+  };
+
   return (
     <Modal
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       title="회원 탈퇴"
       ariaLabel="회원 탈퇴 의사를 확인하는 창입니다."
       showCloseButton
       size="sm"
       footer={
         <div className="flex w-full justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => handleOpenChange(false)}
+            disabled={isPending}
+          >
             취소
           </Button>
-          <Button type="button" variant="destructive">
+          <Button type="button" variant="destructive" onClick={deleteAccount} disabled={isPending}>
             탈퇴하기
           </Button>
         </div>

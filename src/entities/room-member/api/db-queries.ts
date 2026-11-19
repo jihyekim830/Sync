@@ -1,4 +1,6 @@
 import {
+  type RawJoinedRoomIdsSelectByUserIdResult,
+  RawJoinedRoomIdsSelectByUserIdResultSchema,
   type RawRoomMember,
   type RawRoomMemberDeleteByRoomIdAndUserIdArgs,
   RawRoomMemberSchema,
@@ -171,4 +173,29 @@ export async function deleteRoomMemberByRoomIdAndUserId({
   }
 
   return { data: null, error: null };
+}
+
+export async function selectJoinedRoomIdsByUserId(
+  userId: string,
+): Promise<DbResult<RawJoinedRoomIdsSelectByUserIdResult>> {
+  const supabase = await createServerClient();
+
+  const { data, error } = await supabase
+    .from('room_members')
+    .select('room_id')
+    .eq('user_id', userId);
+
+  if (error) {
+    return {
+      data: null,
+      error: { code: error.code, message: error.message, details: error.details },
+    };
+  }
+
+  const parsed = RawJoinedRoomIdsSelectByUserIdResultSchema.safeParse(data ?? []);
+  if (!parsed.success) {
+    return { data: null, error: ZOD_VALIDATION_ERROR };
+  }
+
+  return { data: parsed.data, error: null };
 }
