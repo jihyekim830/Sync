@@ -1,7 +1,13 @@
 import { LogIn, MessageSquarePlus } from 'lucide-react';
+import type { Metadata } from 'next';
 
 import { CreateRoomModal } from '@/features/create-room';
 import { EnterRoomModal } from '@/features/enter-room';
+
+export const metadata: Metadata = {
+  title: '홈',
+  description: '새로운 채팅방을 만들거나 초대받은 방에 참여해 보세요.',
+};
 
 export default function Dashboard() {
   return (
@@ -10,13 +16,12 @@ export default function Dashboard() {
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-10 px-5 py-8 md:gap-14 md:py-10"
     >
       {/* 인사말 */}
-      <div className="mx-auto max-w-3xl space-y-5 text-center">
-        <p className="text-sm font-medium text-muted-foreground">안녕하세요.</p>
-        <h1 className="font-heading text-3xl font-bold tracking-normal text-foreground md:text-5xl">
-          오늘의 대화를 시작해 볼까요?
+      <div className="mx-auto max-w-3xl space-y-4 text-center">
+        <h1 className="font-heading text-3xl font-bold tracking-normal text-foreground md:text-4xl">
+          대화를 시작해 볼까요?
         </h1>
         <p className="mx-auto max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
-          새로운 채팅방을 만들거나 초대받은 방에 들어가서 함께 대화하고 퀴즈를 풀어보세요.
+          새로운 채팅방을 만들거나 초대받은 방에 참여해 보세요.
         </p>
       </div>
 

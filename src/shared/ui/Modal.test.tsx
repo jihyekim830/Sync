@@ -50,7 +50,7 @@ describe('Modal component', () => {
       </Modal>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '모달 닫기' }));
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
 
     expect(handleOpenChange).toHaveBeenCalledWith(false);
   });
@@ -62,7 +62,7 @@ describe('Modal component', () => {
       </Modal>,
     );
 
-    expect(screen.queryByRole('button', { name: '모달 닫기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '닫기' })).not.toBeInTheDocument();
   });
 
   it.each(['sm', 'md', 'lg'] as const)('%s size를 지원해야 한다', (size) => {

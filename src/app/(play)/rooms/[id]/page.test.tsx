@@ -2,8 +2,10 @@ import { type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-import Room from '@/app/(play)/rooms/[id]/page';
+import Room, { generateMetadata } from '@/app/(play)/rooms/[id]/page';
 import { getMessages } from '@/entities/message/api/service.server';
+import { selectRoomById } from '@/entities/room/api/db-queries';
+import { createMockRawRoom, MOCK_ROOM_NAME } from '@/entities/room/model/mock';
 import { getRoomMembers, verifyRoomMember } from '@/entities/room-member/api/service.server';
 import { MOCK_ROOM_ID, MOCK_ROOM_MEMBER_USER_ID } from '@/entities/room-member/model/mock';
 import { ROOM_ID_INVALID_ERROR } from '@/shared/model/error';
@@ -26,6 +28,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
 
 vi.mock('@/entities/message/api/service.server', () => ({
   getMessages: vi.fn(),
+}));
+
+vi.mock('@/entities/room/api/db-queries', () => ({
+  selectRoomById: vi.fn(),
 }));
 
 vi.mock('@/entities/room-member/api/service.server', () => ({
@@ -97,6 +103,40 @@ describe('Room', () => {
       expect(screen.getByTestId('room-message-list')).toBeInTheDocument();
       expect(screen.getByTestId('message-composer')).toBeInTheDocument();
       expect(screen.getByTestId('room-dashboard')).toBeInTheDocument();
+    });
+  });
+
+  describe('메타데이터 생성', () => {
+    it('채팅방 정보가 조회되면 방 이름을 title로 반환한다', async () => {
+      vi.mocked(selectRoomById).mockResolvedValue({
+        data: createMockRawRoom(),
+        error: null,
+      });
+
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ id: MOCK_ROOM_ID }),
+      });
+
+      expect(metadata).toEqual({
+        title: { absolute: MOCK_ROOM_NAME },
+        description: '채팅방에서 대화를 나눠보세요.',
+      });
+    });
+
+    it('채팅방 정보가 없으면 기본 메타데이터를 반환한다', async () => {
+      vi.mocked(selectRoomById).mockResolvedValue({
+        data: null,
+        error: null,
+      });
+
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ id: MOCK_ROOM_ID }),
+      });
+
+      expect(metadata).toEqual({
+        title: { absolute: '채팅방' },
+        description: '채팅방에서 대화를 나눠보세요.',
+      });
     });
   });
 });

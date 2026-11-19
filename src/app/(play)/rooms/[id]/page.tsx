@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import {
   dehydrate,
@@ -11,6 +12,7 @@ import {
 import { messageKeys } from '@/entities/message/api/query-keys';
 import { getMessages } from '@/entities/message/api/service.server';
 import { type MessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
+import { selectRoomById } from '@/entities/room/api/db-queries';
 import { roomMemberKeys } from '@/entities/room-member/api/query-keys';
 import { getRoomMembers, verifyRoomMember } from '@/entities/room-member/api/service.server';
 import { type RoomMembersSelectByRoomIdResult } from '@/entities/room-member/model/schema';
@@ -21,6 +23,16 @@ import { AppError } from '@/shared/model/error';
 
 interface RoomPageProps {
   params: Promise<{ id: string }>;
+}
+
+export async function generateMetadata({ params }: RoomPageProps): Promise<Metadata> {
+  const { id: roomId } = await params;
+  const { data: room } = await selectRoomById(roomId);
+
+  return {
+    title: { absolute: room?.name ?? '채팅방' },
+    description: '채팅방에서 대화를 나눠보세요.',
+  };
 }
 
 export default async function Room({ params }: RoomPageProps) {

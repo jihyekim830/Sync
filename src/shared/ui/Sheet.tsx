@@ -195,7 +195,7 @@ function Sheet({
           <SheetTitle className="pr-1">{title}</SheetTitle>
           {!dangerouslyHideCloseButton && (
             <SheetClose
-              aria-label="시트 닫기"
+              aria-label="닫기"
               className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none disabled:pointer-events-none"
             >
               <XIcon aria-hidden="true" className="size-4" />

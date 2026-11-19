@@ -79,7 +79,7 @@ export default function PlayHeader() {
           variant="ghost"
           size="sm"
           className="px-2 sm:hidden"
-          aria-label="모바일 사이드바 열기"
+          aria-label="참여자 목록 열기"
           aria-haspopup="dialog"
           aria-expanded={isMobileSidebarOpen}
           onClick={() => setIsMobileSidebarOpen(true)}
@@ -89,7 +89,7 @@ export default function PlayHeader() {
         <Sheet
           open={isMobileSidebarOpen}
           onOpenChange={setIsMobileSidebarOpen}
-          title="모바일 채팅방 사이드바"
+          title="참여자 목록"
           srDescription="참여자 목록을 확인하는 사이드바입니다."
           side="right"
           size="sm"
@@ -131,7 +131,7 @@ export default function PlayHeader() {
                 variant="ghost"
                 size="sm"
                 className="px-2 sm:hidden"
-                aria-label="기타 기능 메뉴 열기"
+                aria-label="더보기 메뉴 열기"
               >
                 <Ellipsis className="size-4" aria-hidden="true" />
               </Button>
@@ -150,7 +150,7 @@ export default function PlayHeader() {
                   ) : (
                     <ClipboardCopy className="size-4" aria-hidden="true" />
                   )}
-                  <span>초대코드 복사</span>
+                  <span>초대 코드 복사</span>
                 </Button>
               </PopoverClose>
               <div className="relative grid gap-2">
@@ -160,7 +160,7 @@ export default function PlayHeader() {
                 </Button>
                 <Button type="button" variant="secondary" size="sm" disabled>
                   <ListChecks className="size-4" aria-hidden="true" />
-                  퀴즈 목록 조회
+                  퀴즈 목록 보기
                 </Button>
                 <Button type="button" variant="secondary" size="sm" disabled>
                   <Plus className="size-4" aria-hidden="true" />
@@ -184,7 +184,7 @@ export default function PlayHeader() {
               type="button"
               variant="ghost"
               size="sm"
-              aria-label={isCopied ? '초대 코드 복사 완료' : '초대코드 복사'}
+              aria-label={isCopied ? '초대 코드 복사 완료' : '초대 코드 복사'}
               onClick={handleCopyInviteCode}
               disabled={!room?.inviteCode}
             >
@@ -201,7 +201,7 @@ export default function PlayHeader() {
               </Button>
               <Button type="button" variant="secondary" size="sm" disabled>
                 <ListChecks className="size-4" aria-hidden="true" />
-                퀴즈 목록 조회
+                퀴즈 목록 보기
               </Button>
               <Button type="button" variant="secondary" size="sm" disabled>
                 <Plus className="size-4" aria-hidden="true" />

@@ -150,25 +150,6 @@ export default function SignupForm() {
         </Button>
       </div>
 
-      <div className="relative my-2 flex items-center justify-center">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-border" />
-        </div>
-        <span className="relative bg-card px-2 text-xs text-muted-foreground">또는</span>
-      </div>
-
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full"
-        disabled={isPending}
-        onClick={() => {
-          // TODO: OAuth 연동
-        }}
-      >
-        소셜 계정으로 계속하기
-      </Button>
-
       <div className="pt-4 text-center text-sm text-muted-foreground">
         <span>이미 계정이 있으신가요?</span>
         <Link

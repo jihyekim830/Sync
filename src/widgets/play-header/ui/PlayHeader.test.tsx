@@ -110,58 +110,52 @@ describe('PlayHeader', () => {
     it('모바일 사이드바 버튼으로 사이드바 Sheet를 열고 닫을 수 있어야 한다', () => {
       render(<PlayHeader />);
 
-      const openButton = screen.getByRole('button', { name: '모바일 사이드바 열기' });
+      const openButton = screen.getByRole('button', { name: '참여자 목록 열기' });
 
-      expect(
-        screen.queryByRole('dialog', { name: '모바일 채팅방 사이드바' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: '참여자 목록' })).not.toBeInTheDocument();
       expect(openButton).toHaveAttribute('aria-expanded', 'false');
 
       fireEvent.click(openButton);
 
       expect(openButton).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.getByRole('dialog', { name: '모바일 채팅방 사이드바' })).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: '참여자 목록' })).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: '시트 닫기' }));
+      fireEvent.click(screen.getByRole('button', { name: '닫기' }));
 
-      expect(
-        screen.queryByRole('dialog', { name: '모바일 채팅방 사이드바' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: '참여자 목록' })).not.toBeInTheDocument();
       expect(openButton).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('Escape 키로 모바일 사이드바 Sheet를 닫아야 한다', () => {
       render(<PlayHeader />);
 
-      const openButton = screen.getByRole('button', { name: '모바일 사이드바 열기' });
+      const openButton = screen.getByRole('button', { name: '참여자 목록 열기' });
       fireEvent.click(openButton);
 
-      expect(screen.getByRole('dialog', { name: '모바일 채팅방 사이드바' })).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: '참여자 목록' })).toBeInTheDocument();
 
       fireEvent.keyDown(document, { key: 'Escape' });
 
-      expect(
-        screen.queryByRole('dialog', { name: '모바일 채팅방 사이드바' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: '참여자 목록' })).not.toBeInTheDocument();
     });
 
     it('모바일 기타 기능 메뉴를 열면 action을 노출하고 action 클릭 후 닫아야 한다', () => {
       render(<PlayHeader />);
 
-      const menuButton = screen.getByRole('button', { name: '기타 기능 메뉴 열기' });
+      const menuButton = screen.getByRole('button', { name: '더보기 메뉴 열기' });
 
       expect(menuButton).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByText('초대코드 복사')).not.toBeInTheDocument();
+      expect(screen.queryByText('초대 코드 복사')).not.toBeInTheDocument();
 
       fireEvent.click(menuButton);
 
       expect(menuButton).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.getByText('초대코드 복사')).toBeInTheDocument();
+      expect(screen.getByText('초대 코드 복사')).toBeInTheDocument();
 
-      fireEvent.click(screen.getByText('초대코드 복사'));
+      fireEvent.click(screen.getByText('초대 코드 복사'));
 
       expect(menuButton).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByText('초대코드 복사')).not.toBeInTheDocument();
+      expect(screen.queryByText('초대 코드 복사')).not.toBeInTheDocument();
     });
 
     it('데스크톱 뷰로 전환되면 열려 있는 모바일 사이드바와 메뉴를 닫아야 한다', () => {
@@ -169,23 +163,21 @@ describe('PlayHeader', () => {
 
       render(<PlayHeader />);
 
-      const sidebarButton = screen.getByRole('button', { name: '모바일 사이드바 열기' });
-      const menuButton = screen.getByRole('button', { name: '기타 기능 메뉴 열기' });
+      const sidebarButton = screen.getByRole('button', { name: '참여자 목록 열기' });
+      const menuButton = screen.getByRole('button', { name: '더보기 메뉴 열기' });
 
       fireEvent.click(sidebarButton);
       fireEvent.click(menuButton);
 
-      expect(screen.getByRole('dialog', { name: '모바일 채팅방 사이드바' })).toBeInTheDocument();
-      expect(screen.getByText('초대코드 복사')).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: '참여자 목록' })).toBeInTheDocument();
+      expect(screen.getByText('초대 코드 복사')).toBeInTheDocument();
 
       act(() => {
         mediaQuery.dispatchChange(true);
       });
 
-      expect(
-        screen.queryByRole('dialog', { name: '모바일 채팅방 사이드바' }),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByText('초대코드 복사')).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: '참여자 목록' })).not.toBeInTheDocument();
+      expect(screen.queryByText('초대 코드 복사')).not.toBeInTheDocument();
       expect(sidebarButton).toHaveAttribute('aria-expanded', 'false');
       expect(menuButton).toHaveAttribute('aria-expanded', 'false');
     });
@@ -257,7 +249,7 @@ describe('PlayHeader', () => {
 
       render(<PlayHeader />);
 
-      expect(screen.getByRole('button', { name: '초대코드 복사' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: '초대 코드 복사' })).toBeDisabled();
     });
 
     it('초대 코드 복사가 완료되면 버튼에 복사 완료 상태를 표시해야 한다', () => {
@@ -269,13 +261,13 @@ describe('PlayHeader', () => {
       render(<PlayHeader />);
 
       expect(screen.getByRole('button', { name: '초대 코드 복사 완료' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: '초대코드 복사' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '초대 코드 복사' })).not.toBeInTheDocument();
     });
 
     it('초대 코드 복사 버튼을 클릭하면 copy 함수를 호출해야 한다', () => {
       render(<PlayHeader />);
 
-      fireEvent.click(screen.getByRole('button', { name: '초대코드 복사' }));
+      fireEvent.click(screen.getByRole('button', { name: '초대 코드 복사' }));
 
       expect(mockCopy).toHaveBeenCalledWith(mockRoom.inviteCode);
     });
@@ -283,8 +275,8 @@ describe('PlayHeader', () => {
     it('모바일 메뉴에서도 초대 코드를 복사할 수 있어야 한다', () => {
       render(<PlayHeader />);
 
-      fireEvent.click(screen.getByRole('button', { name: '기타 기능 메뉴 열기' }));
-      fireEvent.click(screen.getByText('초대코드 복사'));
+      fireEvent.click(screen.getByRole('button', { name: '더보기 메뉴 열기' }));
+      fireEvent.click(screen.getByText('초대 코드 복사'));
 
       expect(mockCopy).toHaveBeenCalledWith(mockRoom.inviteCode);
     });

@@ -1,4 +1,11 @@
+import type { Metadata } from 'next';
+
 import { SignupForm } from '@/features/signup';
+
+export const metadata: Metadata = {
+  title: '회원가입',
+  description: '회원가입 후 채팅방에서 대화를 시작해 보세요.',
+};
 
 export default function Signup() {
   return (

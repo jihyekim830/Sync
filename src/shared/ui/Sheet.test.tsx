@@ -50,7 +50,7 @@ describe('Sheet component', () => {
       </Sheet>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '시트 닫기' }));
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
 
     expect(handleOpenChange).toHaveBeenCalledWith(false);
   });
@@ -62,6 +62,6 @@ describe('Sheet component', () => {
       </Sheet>,
     );
 
-    expect(screen.queryByRole('button', { name: '시트 닫기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '닫기' })).not.toBeInTheDocument();
   });
 });

@@ -9,8 +9,11 @@ import { Toast } from '@/shared/ui/Toast';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Sync - 퀴즈 커뮤니티 플랫폼',
-  description: '함께 대화하고 경쟁하며 성장하는 공간, Sync입니다.',
+  title: {
+    default: 'Sync | 실시간 채팅 플랫폼',
+    template: '%s | Sync',
+  },
+  description: '함께 대화하며 연결되는 공간, Sync입니다.',
 };
 
 const suite = localFont({
