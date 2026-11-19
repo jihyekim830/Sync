@@ -1,5 +1,12 @@
+import type { Metadata } from 'next';
+
 import { LoginForm } from '@/features/login';
 import { type AuthRedirectReason } from '@/shared/model/auth';
+
+export const metadata: Metadata = {
+  title: '로그인',
+  description: '로그인 후 채팅방에서 대화를 시작해 보세요.',
+};
 
 interface LoginPageProps {
   searchParams: Promise<{ reason?: AuthRedirectReason }>;

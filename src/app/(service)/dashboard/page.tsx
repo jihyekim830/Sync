@@ -1,7 +1,13 @@
 import { LogIn, MessageSquarePlus } from 'lucide-react';
+import type { Metadata } from 'next';
 
 import { CreateRoomModal } from '@/features/create-room';
 import { EnterRoomModal } from '@/features/enter-room';
+
+export const metadata: Metadata = {
+  title: '홈',
+  description: '새로운 채팅방을 만들거나 초대받은 방에 참여해 보세요.',
+};
 
 export default function Dashboard() {
   return (
