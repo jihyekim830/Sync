@@ -13,9 +13,9 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-const mockClearClientState = vi.fn();
-vi.mock('@/features/logout/model/clearClientState', () => ({
-  default: () => mockClearClientState(),
+const mockResetClientState = vi.fn();
+vi.mock('@/shared/lib/client-state', () => ({
+  resetClientState: () => mockResetClientState(),
 }));
 
 vi.mock('@/features/logout/api/logoutAction', () => ({
@@ -49,7 +49,7 @@ describe('useLogout', () => {
         result.current.logout();
       });
 
-      expect(mockClearClientState).toHaveBeenCalledTimes(1);
+      expect(mockResetClientState).toHaveBeenCalledTimes(1);
     });
 
     it('로그인 페이지로 리다이렉트해야 한다', async () => {
@@ -89,7 +89,7 @@ describe('useLogout', () => {
         result.current.logout();
       });
 
-      expect(mockClearClientState).not.toHaveBeenCalled();
+      expect(mockResetClientState).not.toHaveBeenCalled();
     });
   });
 });

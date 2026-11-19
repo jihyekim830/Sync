@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 
 import logoutAction from '@/features/logout/api/logoutAction';
-import clearClientState from '@/features/logout/model/clearClientState';
+import { resetClientState } from '@/shared/lib/client-state';
 import { toast } from '@/shared/ui/Toast';
 
 export default function useLogout() {
@@ -16,7 +16,7 @@ export default function useLogout() {
       const result = await logoutAction();
 
       if (result.status === 'success') {
-        clearClientState();
+        resetClientState();
         router.replace('/login');
       }
 

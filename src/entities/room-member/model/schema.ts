@@ -113,3 +113,11 @@ export const RawRoomMemberDeleteByRoomIdAndUserIdArgsSchema = RawRoomMemberSchem
 export type RawRoomMemberDeleteByRoomIdAndUserIdArgs = z.infer<
   typeof RawRoomMemberDeleteByRoomIdAndUserIdArgsSchema
 >;
+
+// Joined Room Ids Select By User Id Result
+export const RawJoinedRoomIdsSelectByUserIdResultSchema = z.array(
+  RawRoomMemberSchema.pick({ room_id: true }),
+);
+export type RawJoinedRoomIdsSelectByUserIdResult = z.infer<
+  typeof RawJoinedRoomIdsSelectByUserIdResultSchema
+>;
