@@ -47,7 +47,7 @@ describe('DeleteAccountModal', () => {
     expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '탈퇴하기' })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: '모달 닫기' }));
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
     expect(mockOnOpenChange).not.toHaveBeenCalled();
   });
 });

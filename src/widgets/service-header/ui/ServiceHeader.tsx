@@ -45,7 +45,7 @@ export default function ServiceHeader() {
   return (
     <header className="fixed z-40 w-full border-b bg-card">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5">
-        <Link href="/dashboard" className="flex items-center gap-2" aria-label="대시보드로 이동">
+        <Link href="/dashboard" className="flex items-center gap-2" aria-label="홈으로 이동">
           <span className="bg-linear-to-r from-foreground to-foreground/80 bg-clip-text font-heading text-xl font-bold tracking-tight text-transparent">
             Sync
           </span>
@@ -108,7 +108,7 @@ export default function ServiceHeader() {
                     onClick={() => setIsDeleteAccountModalOpen(true)}
                   >
                     <UserX className="size-4" aria-hidden="true" />
-                    <span>회원탈퇴</span>
+                    <span>회원 탈퇴</span>
                   </Button>
                 </PopoverClose>
               </div>
@@ -183,7 +183,7 @@ export default function ServiceHeader() {
                     className="h-auto w-full justify-center rounded-md py-3 text-base font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => setIsDeleteAccountModalOpen(true)}
                   >
-                    회원탈퇴
+                    회원 탈퇴
                   </Button>
                 </li>
               </ul>

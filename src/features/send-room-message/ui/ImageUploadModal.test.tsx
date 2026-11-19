@@ -79,7 +79,7 @@ describe('ImageUploadModal', () => {
     it('닫기 버튼을 누르면 모달을 닫는다', () => {
       renderModal();
 
-      fireEvent.click(screen.getByRole('button', { name: '모달 닫기' }));
+      fireEvent.click(screen.getByRole('button', { name: '닫기' }));
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });

@@ -6,7 +6,7 @@ import { ServiceHeader } from '@/widgets/service-header';
 
 vi.mock('@/features/delete-account', () => ({
   DeleteAccountModal: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog" aria-label="회원탈퇴 모달" /> : null,
+    open ? <div role="dialog" aria-label="회원 탈퇴 모달" /> : null,
 }));
 
 vi.mock('@/features/logout', () => ({
@@ -78,23 +78,23 @@ describe('ServiceHeader', () => {
     });
   });
 
-  describe('회원탈퇴 모달', () => {
-    it('데스크탑 유저 메뉴에서 회원탈퇴 버튼을 클릭하면 확인 모달이 열려야 한다', () => {
+  describe('회원 탈퇴 모달', () => {
+    it('데스크탑 유저 메뉴에서 회원 탈퇴 버튼을 클릭하면 확인 모달이 열려야 한다', () => {
       render(<ServiceHeader />);
 
       fireEvent.click(screen.getByRole('button', { name: '사용자 메뉴 열기' }));
-      fireEvent.click(screen.getByRole('button', { name: '회원탈퇴' }));
+      fireEvent.click(screen.getByRole('button', { name: '회원 탈퇴' }));
 
-      expect(screen.getByRole('dialog', { name: '회원탈퇴 모달' })).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: '회원 탈퇴 모달' })).toBeInTheDocument();
     });
 
-    it('모바일 메뉴에서 회원탈퇴 버튼을 클릭하면 확인 모달이 열려야 한다', () => {
+    it('모바일 메뉴에서 회원 탈퇴 버튼을 클릭하면 확인 모달이 열려야 한다', () => {
       render(<ServiceHeader />);
 
       fireEvent.click(screen.getByRole('button', { name: '모바일 메뉴 열기' }));
-      fireEvent.click(screen.getByRole('button', { name: '회원탈퇴' }));
+      fireEvent.click(screen.getByRole('button', { name: '회원 탈퇴' }));
 
-      expect(screen.getByRole('dialog', { name: '회원탈퇴 모달' })).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: '회원 탈퇴 모달' })).toBeInTheDocument();
     });
   });
 });

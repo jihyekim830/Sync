@@ -78,11 +78,11 @@ function RoomMessageListContent({ roomId }: RoomMessageListProps) {
 
   return (
     <div className="relative flex flex-1 min-h-0 overflow-hidden">
-      {/* 메시지 피드 영역 */}
+      {/* 메시지 목록 영역 */}
       <div
         ref={feedRef}
         role="log"
-        aria-label="메시지 피드"
+        aria-label="메시지 목록"
         aria-live="polite"
         aria-busy={isFetchingNextPage}
         className="flex-1 min-h-0 overflow-y-auto"
@@ -106,7 +106,7 @@ function RoomMessageListContent({ roomId }: RoomMessageListProps) {
                 <MessagesSquare className="size-6" aria-hidden="true" />
               </div>
               <p className="text-sm font-medium text-muted-foreground">
-                새로운 메시지를 보내 볼까요?
+                새로운 메시지를 보내보세요.
               </p>
             </div>
           </div>
@@ -121,7 +121,7 @@ function RoomMessageListContent({ roomId }: RoomMessageListProps) {
               type="button"
               size="sm"
               variant="secondary"
-              aria-label="메시지 리스트 최하단으로 이동"
+              aria-label="메시지 목록 최하단으로 이동"
               className="size-9 rounded-full p-0 shadow-sm"
               onClick={() => scrollToBottom('smooth')}
             >

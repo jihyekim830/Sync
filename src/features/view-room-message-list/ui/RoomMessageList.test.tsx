@@ -112,26 +112,24 @@ describe('RoomMessageList', () => {
     renderRoomMessageList('room-1');
     expect(screen.queryAllByTestId('chat-message')).toHaveLength(0);
     expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(screen.getByText('새로운 메시지를 보내 볼까요?')).toBeInTheDocument();
+    expect(screen.getByText('새로운 메시지를 보내보세요.')).toBeInTheDocument();
   });
 
   it('기본 상태(바닥)에서는 하단 이동 버튼을 렌더링하지 않아야 한다', () => {
     renderRoomMessageList('room-1');
     expect(
-      screen.queryByRole('button', { name: '메시지 리스트 최하단으로 이동' }),
+      screen.queryByRole('button', { name: '메시지 목록 최하단으로 이동' }),
     ).not.toBeInTheDocument();
   });
 
   it('스크롤이 바닥에서 벗어난 경우에만 하단 이동 버튼을 렌더링해야 한다', () => {
     renderRoomMessageList('room-1');
-    const feed = screen.getByRole('log', { name: '메시지 피드' });
+    const feed = screen.getByRole('log', { name: '메시지 목록' });
 
     setFeedScroll(feed, SCROLL_POSITION_AWAY_FROM_BOTTOM);
     fireEvent.scroll(feed);
 
-    expect(
-      screen.getByRole('button', { name: '메시지 리스트 최하단으로 이동' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '메시지 목록 최하단으로 이동' })).toBeInTheDocument();
   });
 
   it('하단 이동 버튼을 클릭하면 최하단으로 스크롤이 이동해야 한다', () => {
@@ -139,12 +137,12 @@ describe('RoomMessageList', () => {
     window.HTMLElement.prototype.scrollTo = scrollToSpy;
 
     renderRoomMessageList('room-1');
-    const feed = screen.getByRole('log', { name: '메시지 피드' });
+    const feed = screen.getByRole('log', { name: '메시지 목록' });
 
     setFeedScroll(feed, SCROLL_POSITION_AWAY_FROM_BOTTOM);
     fireEvent.scroll(feed);
 
-    const button = screen.getByRole('button', { name: '메시지 리스트 최하단으로 이동' });
+    const button = screen.getByRole('button', { name: '메시지 목록 최하단으로 이동' });
     fireEvent.click(button);
 
     expect(scrollToSpy).toHaveBeenCalledWith({
@@ -166,7 +164,7 @@ describe('RoomMessageList', () => {
 
     renderRoomMessageList('room-1');
     expect(
-      screen.queryByRole('button', { name: '메시지 리스트 최하단으로 이동' }),
+      screen.queryByRole('button', { name: '메시지 목록 최하단으로 이동' }),
     ).not.toBeInTheDocument();
   });
 
@@ -185,7 +183,7 @@ describe('RoomMessageList', () => {
 
     renderRoomMessageList('room-1');
 
-    const feed = screen.getByRole('log', { name: '메시지 피드' });
+    const feed = screen.getByRole('log', { name: '메시지 목록' });
     setFeedScroll(feed, SCROLL_POSITION_TOP);
     fireEvent.scroll(feed);
 
@@ -207,7 +205,7 @@ describe('RoomMessageList', () => {
 
     renderRoomMessageList('room-1');
 
-    const feed = screen.getByRole('log', { name: '메시지 피드' });
+    const feed = screen.getByRole('log', { name: '메시지 목록' });
     setFeedScroll(feed, SCROLL_POSITION_TOP);
     fireEvent.scroll(feed);
 
@@ -229,7 +227,7 @@ describe('RoomMessageList', () => {
 
     renderRoomMessageList('room-1');
 
-    const feed = screen.getByRole('log', { name: '메시지 피드' });
+    const feed = screen.getByRole('log', { name: '메시지 목록' });
     setFeedScroll(feed, SCROLL_POSITION_TOP);
     fireEvent.scroll(feed);
 
