@@ -8,7 +8,7 @@ import { useActionState, useEffect, useState } from 'react';
 import { type User } from '@/entities/user/model/schema';
 import { useUserStore } from '@/entities/user/model/store';
 import loginAction from '@/features/login/api/loginAction';
-import clearClientState from '@/features/logout/model/clearClientState';
+import { resetClientState } from '@/shared/lib/client-state';
 import { createInitialActionState } from '@/shared/model/action';
 import { AUTH_REDIRECT_REASON, type AuthRedirectReason } from '@/shared/model/auth';
 import { AUTH_SESSION_EXPIRED_ERROR } from '@/shared/model/error';
@@ -34,7 +34,7 @@ export default function LoginForm({ reason }: LoginFormProps) {
 
   useEffect(() => {
     if (reason === AUTH_REDIRECT_REASON.SESSION_EXPIRED) {
-      clearClientState();
+      resetClientState();
       toast.info(AUTH_SESSION_EXPIRED_ERROR.message);
       window.history.replaceState(null, '', '/login');
     }

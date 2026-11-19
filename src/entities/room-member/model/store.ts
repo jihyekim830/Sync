@@ -13,6 +13,7 @@ import {
   type RoomMemberPresenceState,
   type RoomMemberPresenceUser,
 } from '@/entities/room-member/model/types';
+import { registerClientStateResetter } from '@/shared/lib/client-state';
 import { createBrowserClient } from '@/shared/lib/supabase/client';
 
 export interface RoomMemberSubscribeOptions {
@@ -140,3 +141,5 @@ export const useRoomMemberChannelStore = create<RoomMemberChannelState>()((set, 
     set(createInitialRoomMemberChannelState());
   },
 }));
+
+registerClientStateResetter(useRoomMemberChannelStore.getState().reset);

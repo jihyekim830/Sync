@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { type User } from '@/entities/user/model/schema';
+import { registerClientStateResetter } from '@/shared/lib/client-state';
 
 interface UserState {
   user: User | null;
@@ -22,3 +23,5 @@ export const useUserStore = create<UserState>()(
     },
   ),
 );
+
+registerClientStateResetter(useUserStore.getState().clearUser);

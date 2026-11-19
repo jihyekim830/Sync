@@ -20,10 +20,14 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-const mockClearClientState = vi.fn();
-vi.mock('@/features/logout/model/clearClientState', () => ({
-  default: () => mockClearClientState(),
-}));
+const mockResetClientState = vi.fn();
+vi.mock('@/shared/lib/client-state', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/shared/lib/client-state')>();
+  return {
+    ...actual,
+    resetClientState: () => mockResetClientState(),
+  };
+});
 
 vi.mock('@/shared/ui/Toast', () => ({
   toast: {
@@ -119,7 +123,7 @@ describe('LoginForm', () => {
     it('클라이언트 상태를 초기화해야 한다', () => {
       render(<LoginForm reason={AUTH_REDIRECT_REASON.SESSION_EXPIRED} />);
 
-      expect(mockClearClientState).toHaveBeenCalledTimes(1);
+      expect(mockResetClientState).toHaveBeenCalledTimes(1);
     });
 
     it('안내 토스트를 표시해야 한다', () => {
