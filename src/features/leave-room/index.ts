@@ -1,3 +1,3 @@
-import useLeaveRoom from '@/features/leave-room/api/useLeaveRoom';
+import LeaveRoomModal from '@/features/leave-room/ui/LeaveRoomModal';
 
-export { useLeaveRoom };
+export { LeaveRoomModal };

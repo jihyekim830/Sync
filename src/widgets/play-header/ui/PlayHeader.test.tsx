@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import useRoom from '@/entities/room/api/useRoom';
 import { createMockRoom } from '@/entities/room/model/mock';
-import { useLeaveRoom } from '@/features/leave-room';
 import useClipboard from '@/shared/lib/useClipboard';
 import { toast } from '@/shared/ui/Toast';
 import { PlayHeader } from '@/widgets/play-header';
@@ -13,7 +12,8 @@ vi.mock('@/entities/room/api/useRoom', () => ({
 }));
 
 vi.mock('@/features/leave-room', () => ({
-  useLeaveRoom: vi.fn(),
+  LeaveRoomModal: ({ open }: { open: boolean }) =>
+    open ? <div role="dialog" aria-label="채팅방 퇴장 모달" /> : null,
 }));
 
 vi.mock('@/features/view-room-dashboard', () => ({
@@ -82,7 +82,6 @@ function mockMatchMedia() {
 const mockRoom = createMockRoom();
 
 describe('PlayHeader', () => {
-  const mockLeaveRoom = vi.fn();
   const mockCopy = vi.fn();
 
   beforeEach(() => {
@@ -96,10 +95,6 @@ describe('PlayHeader', () => {
       isPending: false,
       isError: false,
     } as unknown as ReturnType<typeof useRoom>);
-    vi.mocked(useLeaveRoom).mockReturnValue({
-      leaveRoom: mockLeaveRoom,
-      isPending: false,
-    });
   });
 
   afterEach(() => {
@@ -184,25 +179,14 @@ describe('PlayHeader', () => {
   });
 
   describe('채팅방 퇴장 기능', () => {
-    it('퇴장 버튼을 클릭하면 leaveRoom 함수를 호출해야 한다', () => {
+    it('퇴장 버튼을 클릭하면 채팅방 퇴장 모달이 열려야 한다', () => {
       render(<PlayHeader />);
 
-      const leaveButton = screen.getByRole('button', { name: '채팅방 퇴장' });
-      fireEvent.click(leaveButton);
+      expect(screen.queryByRole('dialog', { name: '채팅방 퇴장 모달' })).not.toBeInTheDocument();
 
-      expect(mockLeaveRoom).toHaveBeenCalledTimes(1);
-    });
+      fireEvent.click(screen.getByRole('button', { name: '채팅방 퇴장' }));
 
-    it('퇴장 처리 중에는 퇴장 버튼이 비활성화되어야 한다', () => {
-      vi.mocked(useLeaveRoom).mockReturnValue({
-        leaveRoom: mockLeaveRoom,
-        isPending: true,
-      });
-
-      render(<PlayHeader />);
-
-      const leaveButton = screen.getByRole('button', { name: '채팅방 퇴장' });
-      expect(leaveButton).toBeDisabled();
+      expect(screen.getByRole('dialog', { name: '채팅방 퇴장 모달' })).toBeInTheDocument();
     });
   });
 
