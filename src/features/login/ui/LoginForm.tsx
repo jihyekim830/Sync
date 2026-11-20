@@ -14,6 +14,7 @@ import { AUTH_REDIRECT_REASON, type AuthRedirectReason } from '@/shared/model/au
 import { AUTH_SESSION_EXPIRED_ERROR } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
+import { PasswordInput } from '@/shared/ui/PasswordInput';
 import { toast } from '@/shared/ui/Toast';
 
 interface LoginFormProps {
@@ -65,11 +66,13 @@ export default function LoginForm({ reason }: LoginFormProps) {
         />
       </label>
 
-      <label className="grid gap-2">
-        <span className="text-sm font-medium text-foreground">비밀번호</span>
-        <Input
+      <div className="grid gap-2">
+        <label htmlFor="password" className="text-sm font-medium text-foreground">
+          비밀번호
+        </label>
+        <PasswordInput
+          id="password"
           name="password"
-          type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           variant={isError ? 'error' : 'default'}
@@ -77,7 +80,7 @@ export default function LoginForm({ reason }: LoginFormProps) {
           autoComplete="current-password"
           disabled={isPending}
         />
-      </label>
+      </div>
 
       {state.status === 'error' ? (
         <p role="alert" className="text-sm text-destructive">
