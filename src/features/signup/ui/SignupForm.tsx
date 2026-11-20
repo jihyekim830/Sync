@@ -12,6 +12,7 @@ import { MAX_NICKNAME_LENGTH, MIN_PASSWORD_LENGTH } from '@/features/signup/mode
 import { createInitialActionState } from '@/shared/model/action';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
+import { PasswordInput } from '@/shared/ui/PasswordInput';
 
 export default function SignupForm() {
   const router = useRouter();
@@ -97,10 +98,9 @@ export default function SignupForm() {
         <label htmlFor="password" className="text-sm font-medium text-foreground">
           비밀번호
         </label>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           variant={password.length > 0 && !isPasswordValid ? 'error' : 'default'}
@@ -119,10 +119,9 @@ export default function SignupForm() {
         <label htmlFor="passwordConfirm" className="text-sm font-medium text-foreground">
           비밀번호 확인
         </label>
-        <Input
+        <PasswordInput
           id="passwordConfirm"
           name="passwordConfirm"
-          type="password"
           value={passwordConfirm}
           onChange={(event) => setPasswordConfirm(event.target.value)}
           variant={passwordConfirm.length > 0 && !isPasswordMatch ? 'error' : 'default'}
