@@ -14,7 +14,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import useRoom from '@/entities/room/api/useRoom';
-import { useLeaveRoom } from '@/features/leave-room';
+import { LeaveRoomModal } from '@/features/leave-room';
 import { RoomDashboard } from '@/features/view-room-dashboard';
 import useClipboard from '@/shared/lib/useClipboard';
 import { Button } from '@/shared/ui/Button';
@@ -30,7 +30,6 @@ export default function PlayHeader() {
   const params = useParams<{ id: string }>();
   const roomId = params?.id ?? '';
   const { data: room, isPending: isRoomPending } = useRoom({ roomId });
-  const { leaveRoom, isPending } = useLeaveRoom(roomId);
   const { isCopied, copy } = useClipboard({
     timeout: COPY_FEEDBACK_DURATION,
     onSuccess: () => toast.success('초대 코드가 복사되었습니다.'),
@@ -38,6 +37,7 @@ export default function PlayHeader() {
   });
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isLeaveRoomModalOpen, setIsLeaveRoomModalOpen] = useState(false);
 
   const handleCopyInviteCode = () => {
     if (!room?.inviteCode) {
@@ -117,11 +117,15 @@ export default function PlayHeader() {
             size="sm"
             className="px-2 sm:px-3"
             aria-label="채팅방 퇴장"
-            onClick={leaveRoom}
-            disabled={isPending}
+            onClick={() => setIsLeaveRoomModalOpen(true)}
           >
             <DoorOpen className="size-4" aria-hidden="true" />
           </Button>
+          <LeaveRoomModal
+            roomId={roomId}
+            open={isLeaveRoomModalOpen}
+            onOpenChange={setIsLeaveRoomModalOpen}
+          />
 
           {/* 모바일 기타 기능 */}
           <Popover open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
