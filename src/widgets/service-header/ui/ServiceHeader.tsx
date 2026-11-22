@@ -9,6 +9,7 @@ import { DeleteAccountModal } from '@/features/delete-account';
 import { useLogout } from '@/features/logout';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
+import { Logo } from '@/shared/ui/Logo';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/ui/Popover';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 640px)';
@@ -46,9 +47,7 @@ export default function ServiceHeader() {
     <header className="fixed z-40 w-full border-b bg-card">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5">
         <Link href="/dashboard" className="flex items-center gap-2" aria-label="홈으로 이동">
-          <span className="bg-linear-to-r from-foreground to-foreground/80 bg-clip-text font-heading text-xl font-bold tracking-tight text-transparent">
-            Sync
-          </span>
+          <Logo />
         </Link>
 
         {/* 데스크탑 유저 메뉴 */}
