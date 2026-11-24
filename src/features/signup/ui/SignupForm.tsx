@@ -9,7 +9,8 @@ import { type User } from '@/entities/user/model/schema';
 import { useUserStore } from '@/entities/user/model/store';
 import signupAction from '@/features/signup/api/signupAction';
 import { MAX_NICKNAME_LENGTH, MIN_PASSWORD_LENGTH } from '@/features/signup/model/schema';
-import { createInitialActionState } from '@/shared/model/action';
+import { executeAction } from '@/shared/lib/action';
+import { type ActionState, createInitialActionState } from '@/shared/model/action';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 import { PasswordInput } from '@/shared/ui/PasswordInput';
@@ -18,7 +19,8 @@ export default function SignupForm() {
   const router = useRouter();
   const setUser = useUserStore((state) => state.setUser);
   const [state, formAction, isPending] = useActionState(
-    signupAction,
+    (prevState: ActionState<User>, formData: FormData) =>
+      executeAction(() => signupAction(prevState, formData)),
     createInitialActionState<User>(),
   );
 

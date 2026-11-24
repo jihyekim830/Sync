@@ -11,7 +11,7 @@ import { getAuthenticatedUser } from '@/shared/api/auth';
 import { createAdminClient } from '@/shared/lib/supabase/admin';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type ActionState } from '@/shared/model/action';
-import { INTERNAL_SERVER_ERROR } from '@/shared/model/error';
+import { AUTH_PERMISSION_DENIED_ERROR, INTERNAL_SERVER_ERROR } from '@/shared/model/error';
 
 export default async function deleteAccountAction(): Promise<ActionState<null>> {
   const { user, error: authError } = await getAuthenticatedUser();
@@ -20,6 +20,14 @@ export default async function deleteAccountAction(): Promise<ActionState<null>> 
       status: 'error',
       data: null,
       error: authError,
+    };
+  }
+
+  if (isTestAccount(user.email)) {
+    return {
+      status: 'error',
+      data: null,
+      error: AUTH_PERMISSION_DENIED_ERROR,
     };
   }
 
@@ -63,6 +71,14 @@ export default async function deleteAccountAction(): Promise<ActionState<null>> 
     data: null,
     error: null,
   };
+}
+
+function isTestAccount(email?: string) {
+  if (!email) {
+    return false;
+  }
+
+  return [process.env.TEST_USER_1_EMAIL!, process.env.TEST_USER_2_EMAIL!].includes(email);
 }
 
 async function handleJoinedRooms(roomIds: string[], userId: string) {

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 
 import deleteAccountAction from '@/features/delete-account/api/deleteAccountAction';
+import { executeAction } from '@/shared/lib/action';
 import { resetClientState } from '@/shared/lib/client-state';
 import { toast } from '@/shared/ui/Toast';
 
@@ -13,7 +14,7 @@ export default function useDeleteAccount() {
 
   const deleteAccount = () => {
     startTransition(async () => {
-      const result = await deleteAccountAction();
+      const result = await executeAction(() => deleteAccountAction());
 
       if (result.status === 'success') {
         resetClientState();

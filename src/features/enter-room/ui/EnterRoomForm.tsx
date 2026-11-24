@@ -4,8 +4,10 @@ import { LogIn } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect } from 'react';
 
+import { type RoomEnterResult } from '@/entities/room/model/schema';
 import enterRoomAction from '@/features/enter-room/api/enterRoomAction';
-import { createInitialActionState } from '@/shared/model/action';
+import { executeAction } from '@/shared/lib/action';
+import { type ActionState, createInitialActionState } from '@/shared/model/action';
 import { AUTH_REDIRECT_REASON } from '@/shared/model/auth';
 import { ERROR_CODES } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
@@ -18,8 +20,9 @@ interface EnterRoomFormProps {
 export default function EnterRoomForm({ onLoadingChange }: EnterRoomFormProps) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(
-    enterRoomAction,
-    createInitialActionState(),
+    (prevState: ActionState<RoomEnterResult>, formData: FormData) =>
+      executeAction(() => enterRoomAction(prevState, formData)),
+    createInitialActionState<RoomEnterResult>(),
   );
   const isLoading = isPending || state.status === 'success';
   const isError = state.status === 'error';

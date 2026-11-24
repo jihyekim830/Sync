@@ -7,6 +7,7 @@ export const AUTH_ERRORS = {
   SESSION_EXPIRED: 'AUTH_SESSION_EXPIRED',
   CREDENTIALS_INVALID: 'AUTH_CREDENTIALS_INVALID',
   USER_ALREADY_EXISTS: 'AUTH_USER_ALREADY_EXISTS',
+  PERMISSION_DENIED: 'AUTH_PERMISSION_DENIED',
 } as const;
 
 export const USER_ERRORS = {
@@ -32,6 +33,7 @@ export const SYSTEM_ERRORS = {
   INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
   DATABASE_ERROR: 'DATABASE_ERROR',
   ZOD_VALIDATION_ERROR: 'ZOD_VALIDATION_ERROR',
+  UNEXPECTED_ERROR: 'UNEXPECTED_ERROR',
 } as const;
 
 export const ERROR_CODES = {
@@ -63,6 +65,11 @@ export const INTERNAL_SERVER_ERROR = {
   message: '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
 } as const;
 
+export const UNEXPECTED_ERROR = {
+  code: ERROR_CODES.SYSTEM.UNEXPECTED_ERROR,
+  message: '예기치 않은 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+} as const;
+
 export const ZOD_VALIDATION_ERROR = {
   code: ERROR_CODES.SYSTEM.ZOD_VALIDATION_ERROR,
   message: 'DB 응답 데이터가 정의된 규격과 다릅니다.',
@@ -71,6 +78,11 @@ export const ZOD_VALIDATION_ERROR = {
 export const AUTH_UNAUTHORIZED_ERROR = {
   code: ERROR_CODES.AUTH.UNAUTHORIZED,
   message: '로그인이 필요합니다.',
+} as const;
+
+export const AUTH_PERMISSION_DENIED_ERROR = {
+  code: ERROR_CODES.AUTH.PERMISSION_DENIED,
+  message: '허용되지 않은 요청입니다.',
 } as const;
 
 export const AUTH_SESSION_EXPIRED_ERROR = {

@@ -1,15 +1,12 @@
 'use client';
 
-import { LogIn } from 'lucide-react';
+import { LogIn, UserRound } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useActionState, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { type User } from '@/entities/user/model/schema';
-import { useUserStore } from '@/entities/user/model/store';
-import loginAction from '@/features/login/api/loginAction';
+import useLogin from '@/features/login/api/useLogin';
+import { TESTER } from '@/features/login/model/types';
 import { resetClientState } from '@/shared/lib/client-state';
-import { createInitialActionState } from '@/shared/model/action';
 import { AUTH_REDIRECT_REASON, type AuthRedirectReason } from '@/shared/model/auth';
 import { AUTH_SESSION_EXPIRED_ERROR } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
@@ -22,16 +19,12 @@ interface LoginFormProps {
 }
 
 export default function LoginForm({ reason }: LoginFormProps) {
-  const router = useRouter();
-  const setUser = useUserStore((state) => state.setUser);
-  const [state, formAction, isPending] = useActionState(
-    loginAction,
-    createInitialActionState<User>(),
-  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const isError = state.status === 'error';
-  const isSubmitDisabled = isPending || !email.trim() || !password.trim();
+
+  const { errorMessage, isEmailLoginPending, isLoginPending, formAction, testLogin } = useLogin();
+
+  const isSubmitDisabled = isLoginPending || !email.trim() || !password.trim();
 
   useEffect(() => {
     if (reason === AUTH_REDIRECT_REASON.SESSION_EXPIRED) {
@@ -41,57 +34,82 @@ export default function LoginForm({ reason }: LoginFormProps) {
     }
   }, [reason]);
 
-  useEffect(() => {
-    if (state.status === 'success') {
-      setUser(state.data);
-      router.replace('/dashboard');
-    }
-  }, [state.status, state.data, setUser, router]);
-
   return (
-    <form action={formAction} className="grid gap-4">
-      <label className="grid gap-2">
-        <span className="text-sm font-medium text-foreground">이메일</span>
-        <Input
-          name="email"
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          variant={isError ? 'error' : 'default'}
-          placeholder="you@example.com"
-          autoComplete="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          disabled={isPending}
-        />
-      </label>
-
-      <div className="grid gap-2">
-        <label htmlFor="password" className="text-sm font-medium text-foreground">
-          비밀번호
+    <div className="grid gap-4">
+      <form action={formAction} className="grid gap-4">
+        <label className="grid gap-2">
+          <span className="text-sm font-medium text-foreground">이메일</span>
+          <Input
+            name="email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            variant={errorMessage ? 'error' : 'default'}
+            placeholder="you@example.com"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            disabled={isLoginPending}
+          />
         </label>
-        <PasswordInput
-          id="password"
-          name="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          variant={isError ? 'error' : 'default'}
-          placeholder="비밀번호를 입력하세요"
-          autoComplete="current-password"
-          disabled={isPending}
-        />
+
+        <div className="grid gap-2">
+          <label htmlFor="password" className="text-sm font-medium text-foreground">
+            비밀번호
+          </label>
+          <PasswordInput
+            id="password"
+            name="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            variant={errorMessage ? 'error' : 'default'}
+            placeholder="비밀번호를 입력하세요"
+            autoComplete="current-password"
+            disabled={isLoginPending}
+          />
+        </div>
+
+        {errorMessage ? (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage}
+          </p>
+        ) : null}
+
+        <Button type="submit" className="mt-6 w-full" disabled={isSubmitDisabled}>
+          <LogIn className="size-4" aria-hidden="true" />
+          {isEmailLoginPending ? '로그인 중' : '로그인'}
+        </Button>
+      </form>
+
+      <div className="relative mt-4">
+        <div className="absolute inset-0 flex items-center" aria-hidden="true">
+          <span className="w-full border-t border-border" />
+        </div>
+        <div className="relative flex justify-center text-xs">
+          <span className="bg-card px-2 text-muted-foreground">또는</span>
+        </div>
       </div>
 
-      {state.status === 'error' ? (
-        <p role="alert" className="text-sm text-destructive">
-          {state.error.message}
-        </p>
-      ) : null}
-
-      <div className="pt-6">
-        <Button type="submit" className="w-full" disabled={isSubmitDisabled}>
-          <LogIn className="size-4" aria-hidden="true" />
-          {isPending ? '로그인 중' : '로그인'}
+      <div className="grid grid-cols-1 gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          className="border border-border"
+          disabled={isLoginPending}
+          onClick={() => testLogin(TESTER.TESTER_1)}
+        >
+          <UserRound className="size-4 text-muted-foreground" aria-hidden="true" />
+          테스트 1 계정으로 로그인
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          className="border border-border"
+          disabled={isLoginPending}
+          onClick={() => testLogin(TESTER.TESTER_2)}
+        >
+          <UserRound className="size-4 text-muted-foreground" aria-hidden="true" />
+          테스트 2 계정으로 로그인
         </Button>
       </div>
 
@@ -104,6 +122,6 @@ export default function LoginForm({ reason }: LoginFormProps) {
           회원가입
         </Link>
       </div>
-    </form>
+    </div>
   );
 }

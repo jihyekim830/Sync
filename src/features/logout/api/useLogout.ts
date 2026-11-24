@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 
 import logoutAction from '@/features/logout/api/logoutAction';
+import { executeAction } from '@/shared/lib/action';
 import { resetClientState } from '@/shared/lib/client-state';
 import { toast } from '@/shared/ui/Toast';
 
@@ -13,7 +14,7 @@ export default function useLogout() {
 
   const logout = () => {
     startTransition(async () => {
-      const result = await logoutAction();
+      const result = await executeAction(() => logoutAction());
 
       if (result.status === 'success') {
         resetClientState();
