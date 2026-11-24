@@ -55,8 +55,8 @@ export default async function Room({ params }: RoomPageProps) {
 
   const queryClient = new QueryClient();
   await Promise.allSettled([
-    queryClient.prefetchInfiniteQuery(getMessageQueryOptions(roomId, member.joined_at)),
-    queryClient.prefetchQuery(getRoomMemberQueryOptions(roomId)),
+    queryClient.infiniteQuery(getMessageQueryOptions(roomId, member.joined_at)),
+    queryClient.query(getRoomMemberQueryOptions(roomId)),
   ]);
 
   return (
