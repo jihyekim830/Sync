@@ -7,6 +7,7 @@ export const AUTH_ERRORS = {
   SESSION_EXPIRED: 'AUTH_SESSION_EXPIRED',
   CREDENTIALS_INVALID: 'AUTH_CREDENTIALS_INVALID',
   USER_ALREADY_EXISTS: 'AUTH_USER_ALREADY_EXISTS',
+  PERMISSION_DENIED: 'AUTH_PERMISSION_DENIED',
 } as const;
 
 export const USER_ERRORS = {
@@ -77,6 +78,11 @@ export const ZOD_VALIDATION_ERROR = {
 export const AUTH_UNAUTHORIZED_ERROR = {
   code: ERROR_CODES.AUTH.UNAUTHORIZED,
   message: '로그인이 필요합니다.',
+} as const;
+
+export const AUTH_PERMISSION_DENIED_ERROR = {
+  code: ERROR_CODES.AUTH.PERMISSION_DENIED,
+  message: '허용되지 않은 요청입니다.',
 } as const;
 
 export const AUTH_SESSION_EXPIRED_ERROR = {

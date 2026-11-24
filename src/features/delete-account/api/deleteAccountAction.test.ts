@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type User } from '@supabase/supabase-js';
 
 import { deleteRoomMessageImages } from '@/entities/message/api/storage.server';
@@ -7,11 +7,16 @@ import { createMockRawRoom, MOCK_ANOTHER_ROOM_ID } from '@/entities/room/model/m
 import { selectJoinedRoomIdsByUserId } from '@/entities/room-member/api/db-queries';
 import { MOCK_ROOM_ID, MOCK_ROOM_MEMBER_USER_ID } from '@/entities/room-member/model/mock';
 import { ROOM_MEMBER_BROADCAST_EVENT } from '@/entities/room-member/model/types';
+import { MOCK_USER_EMAIL } from '@/entities/user/model/mock';
 import deleteAccountAction from '@/features/delete-account/api/deleteAccountAction';
 import { getAuthenticatedUser } from '@/shared/api/auth';
 import { createAdminClient } from '@/shared/lib/supabase/admin';
 import { createServerClient } from '@/shared/lib/supabase/server';
-import { AUTH_UNAUTHORIZED_ERROR, INTERNAL_SERVER_ERROR } from '@/shared/model/error';
+import {
+  AUTH_PERMISSION_DENIED_ERROR,
+  AUTH_UNAUTHORIZED_ERROR,
+  INTERNAL_SERVER_ERROR,
+} from '@/shared/model/error';
 
 const { mockAfter } = vi.hoisted(() => ({
   mockAfter: vi.fn((callback: () => void | Promise<void>) => callback()),
@@ -88,6 +93,28 @@ describe('deleteAccountAction', () => {
       data: null,
       error: null,
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('테스트 계정으로 회원 탈퇴를 시도하면 에러를 반환해야 한다', async () => {
+    vi.stubEnv('TEST_USER_1_EMAIL', MOCK_USER_EMAIL);
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({
+      user: { ...MOCK_AUTH_USER, email: MOCK_USER_EMAIL },
+      error: null,
+    });
+
+    const result = await deleteAccountAction();
+
+    expect(result).toEqual({
+      status: 'error',
+      data: null,
+      error: AUTH_PERMISSION_DENIED_ERROR,
+    });
+    expect(selectJoinedRoomIdsByUserId).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
   });
 
   it('로그인하지 않은 경우 에러를 반환해야 한다', async () => {
