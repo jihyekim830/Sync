@@ -61,7 +61,7 @@ export type MessageWithUser = z.infer<typeof MessageWithUserSchema>;
 // Message Select By Room Id
 export const RawMessagesSelectByRoomIdArgsSchema = z.object({
   room_id: z.uuid(),
-  user_id: z.uuid(),
+  joined_at: z.date(),
   cursor: z.string().optional(),
 });
 export type RawMessagesSelectByRoomIdArgs = z.infer<typeof RawMessagesSelectByRoomIdArgsSchema>;
@@ -124,8 +124,10 @@ export const RawUploadMessageImageResultSchema = z.object({
 });
 export type RawUploadMessageImageResult = z.infer<typeof RawUploadMessageImageResultSchema>;
 
-export const UploadMessageImageResultSchema = RawUploadMessageImageResultSchema.transform((raw) => ({
-  imageUrl: raw.image_url,
-  storagePath: raw.storage_path,
-}));
+export const UploadMessageImageResultSchema = RawUploadMessageImageResultSchema.transform(
+  (raw) => ({
+    imageUrl: raw.image_url,
+    storagePath: raw.storage_path,
+  }),
+);
 export type UploadMessageImageResult = z.infer<typeof UploadMessageImageResultSchema>;
