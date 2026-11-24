@@ -9,6 +9,7 @@ import { ROOM_MEMBER_BROADCAST_EVENT } from '@/entities/room-member/model/types'
 import { useUserStore } from '@/entities/user/model/store';
 import leaveRoomAction from '@/features/leave-room/api/leaveRoomAction';
 import clearRoomClientState from '@/features/leave-room/model/clearRoomClientState';
+import { executeAction } from '@/shared/lib/action';
 import { toast } from '@/shared/ui/Toast';
 
 export default function useLeaveRoom(roomId: string) {
@@ -17,7 +18,7 @@ export default function useLeaveRoom(roomId: string) {
 
   const leaveRoom = () => {
     startTransition(async () => {
-      const result = await leaveRoomAction(roomId);
+      const result = await executeAction(() => leaveRoomAction(roomId));
 
       if (result.status === 'success') {
         const channel = useRoomMemberChannelStore.getState().channel;

@@ -2,9 +2,11 @@ import { MessageSquarePlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect } from 'react';
 
+import { type RoomInsertResult } from '@/entities/room/model/schema';
 import createRoomAction from '@/features/create-room/api/createRoomAction';
 import CreateRoomResult from '@/features/create-room/ui/CreateRoomResult';
-import { createInitialActionState } from '@/shared/model/action';
+import { executeAction } from '@/shared/lib/action';
+import { type ActionState, createInitialActionState } from '@/shared/model/action';
 import { AUTH_REDIRECT_REASON } from '@/shared/model/auth';
 import { ERROR_CODES } from '@/shared/model/error';
 import { Button } from '@/shared/ui/Button';
@@ -17,8 +19,9 @@ interface CreateRoomFormProps {
 function CreateRoomForm({ onLoadingChange }: CreateRoomFormProps) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(
-    createRoomAction,
-    createInitialActionState(),
+    (prevState: ActionState<RoomInsertResult>, formData: FormData) =>
+      executeAction(() => createRoomAction(prevState, formData)),
+    createInitialActionState<RoomInsertResult>(),
   );
   const isError = state.status === 'error';
 

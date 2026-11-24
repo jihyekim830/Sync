@@ -32,6 +32,7 @@ export const SYSTEM_ERRORS = {
   INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
   DATABASE_ERROR: 'DATABASE_ERROR',
   ZOD_VALIDATION_ERROR: 'ZOD_VALIDATION_ERROR',
+  UNEXPECTED_ERROR: 'UNEXPECTED_ERROR',
 } as const;
 
 export const ERROR_CODES = {
@@ -61,6 +62,11 @@ export interface ApiErrorResponse {
 export const INTERNAL_SERVER_ERROR = {
   code: ERROR_CODES.SYSTEM.INTERNAL_SERVER_ERROR,
   message: '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+} as const;
+
+export const UNEXPECTED_ERROR = {
+  code: ERROR_CODES.SYSTEM.UNEXPECTED_ERROR,
+  message: '예기치 않은 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
 } as const;
 
 export const ZOD_VALIDATION_ERROR = {
