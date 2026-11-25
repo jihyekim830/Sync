@@ -14,6 +14,7 @@ import {
   MOCK_ROOM_MEMBER_JOINED_AT,
   MOCK_ROOM_MEMBER_USER_ID,
 } from '@/entities/room-member/model/mock';
+import { createMockAuthUser } from '@/shared/lib/supabase/test-utils';
 import { ROOM_ID_INVALID_ERROR } from '@/shared/model/error';
 
 const mockRedirect = vi.fn((url: string) => {
@@ -66,7 +67,7 @@ describe('Room', () => {
     vi.clearAllMocks();
     vi.mocked(verifyRoomMember).mockResolvedValue({
       verified: true,
-      user: { id: MOCK_ROOM_MEMBER_USER_ID } as never,
+      user: createMockAuthUser({ id: MOCK_ROOM_MEMBER_USER_ID }),
     });
     vi.mocked(selectRoomMemberByRoomIdAndUserId).mockResolvedValue({
       data: createMockRawRoomMember(),

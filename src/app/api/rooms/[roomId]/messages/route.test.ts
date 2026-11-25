@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { GET, POST } from '@/app/api/rooms/[roomId]/messages/route';
 import {
@@ -15,7 +14,7 @@ import {
 } from '@/entities/room-member/api/db-queries';
 import { createMockRawRoomMember, MOCK_ROOM_ID } from '@/entities/room-member/model/mock';
 import { MOCK_USER_ID } from '@/entities/user/model/mock';
-import { createServerClient } from '@/shared/lib/supabase/server';
+import { MOCK_SUPABASE_URL, mockUserSession } from '@/shared/lib/supabase/test-utils';
 import {
   AUTH_UNAUTHORIZED_ERROR,
   ERROR_CODES,
@@ -51,19 +50,6 @@ vi.mock('@/entities/room-member/api/db-queries', async (importOriginal) => {
     selectRoomMemberExistsByRoomIdAndUserId: vi.fn(),
   };
 });
-
-const mockSupabaseUrl = 'https://project-ref.supabase.co';
-
-function mockUserSession(userId: string | null) {
-  vi.mocked(createServerClient).mockResolvedValue({
-    auth: {
-      getUser: vi.fn(async () => ({
-        data: { user: userId ? { id: userId } : null },
-        error: userId ? null : new AuthSessionMissingError(),
-      })),
-    },
-  } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-}
 
 function createDbErrorResult(error: { code?: string; message?: string; details?: string } = {}) {
   return {
@@ -249,7 +235,7 @@ describe('POST /api/rooms/[roomId]/messages 권한 검증', () => {
 describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    process.env.NEXT_PUBLIC_SUPABASE_URL = mockSupabaseUrl;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = MOCK_SUPABASE_URL;
     mockUserSession(MOCK_USER_ID);
     vi.mocked(selectRoomMemberExistsByRoomIdAndUserId).mockResolvedValue({
       data: true,
@@ -373,7 +359,7 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
         body: JSON.stringify({
           id: MOCK_MESSAGE_ID,
           type: 'IMAGE',
-          content: `${mockSupabaseUrl}/storage/v1/object/public/messages/${MOCK_ANOTHER_ROOM_ID}/image.png`,
+          content: `${MOCK_SUPABASE_URL}/storage/v1/object/public/messages/${MOCK_ANOTHER_ROOM_ID}/image.png`,
         }),
       }),
       { params: Promise.resolve({ roomId: MOCK_ROOM_ID }) },
@@ -384,7 +370,7 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
   });
 
   it('파일명이 없는 IMAGE URL은 저장하지 않고 400을 반환해야 한다', async () => {
-    const imageUrl = `${mockSupabaseUrl}/storage/v1/object/public/messages/${MOCK_ROOM_ID}/`;
+    const imageUrl = `${MOCK_SUPABASE_URL}/storage/v1/object/public/messages/${MOCK_ROOM_ID}/`;
     const response = await POST(
       new Request(`http://localhost/api/rooms/${MOCK_ROOM_ID}/messages`, {
         method: 'POST',
@@ -399,7 +385,7 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
   });
 
   it('encoded slash가 포함된 IMAGE URL은 저장하지 않고 400을 반환해야 한다', async () => {
-    const imageUrl = `${mockSupabaseUrl}/storage/v1/object/public/messages/${MOCK_ROOM_ID}/..%2Fanother-room%2Fimage.png`;
+    const imageUrl = `${MOCK_SUPABASE_URL}/storage/v1/object/public/messages/${MOCK_ROOM_ID}/..%2Fanother-room%2Fimage.png`;
     const response = await POST(
       new Request(`http://localhost/api/rooms/${MOCK_ROOM_ID}/messages`, {
         method: 'POST',
@@ -446,7 +432,7 @@ describe('POST /api/rooms/[roomId]/messages 메시지 저장 성공 및 실패',
   });
 
   it('IMAGE 타입 메시지 전송 성공 시 201을 반환한다', async () => {
-    const imageContent = `${mockSupabaseUrl}/storage/v1/object/public/messages/${MOCK_ROOM_ID}/image.png`;
+    const imageContent = `${MOCK_SUPABASE_URL}/storage/v1/object/public/messages/${MOCK_ROOM_ID}/image.png`;
     vi.mocked(insertMessage).mockResolvedValue({
       data: createMockRawMessage({ content: imageContent, type: 'IMAGE' }),
       error: null,

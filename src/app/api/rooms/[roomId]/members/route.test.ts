@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { GET } from '@/app/api/rooms/[roomId]/members/route';
 import {
@@ -8,7 +7,7 @@ import {
 } from '@/entities/room-member/api/db-queries';
 import { createMockRawRoomMemberWithUser, MOCK_ROOM_ID } from '@/entities/room-member/model/mock';
 import { MOCK_USER_ID } from '@/entities/user/model/mock';
-import { createServerClient } from '@/shared/lib/supabase/server';
+import { mockUserSession } from '@/shared/lib/supabase/test-utils';
 import {
   AUTH_UNAUTHORIZED_ERROR,
   INTERNAL_SERVER_ERROR,
@@ -28,17 +27,6 @@ vi.mock('@/entities/room-member/api/db-queries', async (importOriginal) => {
     selectRoomMembersByRoomId: vi.fn(),
   };
 });
-
-function mockUserSession(userId: string | null) {
-  vi.mocked(createServerClient).mockResolvedValue({
-    auth: {
-      getUser: vi.fn(async () => ({
-        data: { user: userId ? { id: userId } : null },
-        error: userId ? null : new AuthSessionMissingError(),
-      })),
-    },
-  } as unknown as Awaited<ReturnType<typeof createServerClient>>);
-}
 
 const mockMembers = [
   createMockRawRoomMemberWithUser({

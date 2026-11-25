@@ -1,21 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthApiError, AuthSessionMissingError, type User } from '@supabase/supabase-js';
+import { AuthApiError, AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { getAuthenticatedUser } from '@/shared/api/auth';
 import { createServerClient } from '@/shared/lib/supabase/server';
+import { createMockAuthUser } from '@/shared/lib/supabase/test-utils';
 import { AUTH_UNAUTHORIZED_ERROR, INTERNAL_SERVER_ERROR } from '@/shared/model/error';
 
 vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),
 }));
 
-const MOCK_USER: User = {
-  id: 'test-user-id',
-  app_metadata: {},
-  user_metadata: {},
-  aud: 'authenticated',
-  created_at: new Date().toISOString(),
-};
+const MOCK_USER = createMockAuthUser();
 
 describe('getAuthenticatedUser', () => {
   const getUserMock = vi.fn();

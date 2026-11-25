@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type User } from '@supabase/supabase-js';
 
 import { deleteRoomMessageImages } from '@/entities/message/api/storage.server';
 import { selectRoomById } from '@/entities/room/api/db-queries';
@@ -12,6 +11,7 @@ import deleteAccountAction from '@/features/delete-account/api/deleteAccountActi
 import { getAuthenticatedUser } from '@/shared/api/auth';
 import { createAdminClient } from '@/shared/lib/supabase/admin';
 import { createServerClient } from '@/shared/lib/supabase/server';
+import { createMockAuthUser } from '@/shared/lib/supabase/test-utils';
 import {
   AUTH_PERMISSION_DENIED_ERROR,
   AUTH_UNAUTHORIZED_ERROR,
@@ -50,13 +50,7 @@ vi.mock('@/shared/lib/supabase/server', () => ({
   createServerClient: vi.fn(),
 }));
 
-const MOCK_AUTH_USER = {
-  id: MOCK_ROOM_MEMBER_USER_ID,
-  app_metadata: {},
-  user_metadata: {},
-  aud: 'authenticated',
-  created_at: new Date().toISOString(),
-} as User;
+const MOCK_AUTH_USER = createMockAuthUser({ id: MOCK_ROOM_MEMBER_USER_ID });
 
 describe('deleteAccountAction', () => {
   const deleteUser = vi.fn();
