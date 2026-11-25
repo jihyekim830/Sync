@@ -12,7 +12,10 @@ import {
   type RawMessageWithUser,
 } from '@/entities/message/model/schema';
 import { RoomIdSchema } from '@/entities/room/model/schema';
-import { selectRoomMemberExistsByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
+import {
+  selectRoomMemberByRoomIdAndUserId,
+  selectRoomMemberExistsByRoomIdAndUserId,
+} from '@/entities/room-member/api/db-queries';
 import { getAuthenticatedUser } from '@/shared/api/auth';
 import {
   type ApiErrorResponse,
@@ -70,13 +73,19 @@ export async function GET(
     return NextResponse.json<ApiErrorResponse>({ error: ROOM_ID_INVALID_ERROR }, { status: 400 });
   }
 
-  const { data: hasMembership, error: membershipError } =
-    await selectRoomMemberExistsByRoomIdAndUserId({
-      room_id: roomId,
-      user_id: user.id,
-    });
+  const { data: member, error: membershipError } = await selectRoomMemberByRoomIdAndUserId({
+    room_id: roomId,
+    user_id: user.id,
+  });
 
   if (membershipError) {
+    if (membershipError.code === ERROR_CODES.ROOM.MEMBER_NOT_FOUND) {
+      return NextResponse.json<ApiErrorResponse>(
+        { error: ROOM_MEMBER_NOT_FOUND_ERROR },
+        { status: 403 },
+      );
+    }
+
     console.error('[DB Error in membership check]:', {
       roomId,
       userId: user.id,
@@ -85,18 +94,11 @@ export async function GET(
     return NextResponse.json<ApiErrorResponse>({ error: INTERNAL_SERVER_ERROR }, { status: 500 });
   }
 
-  if (!hasMembership) {
-    return NextResponse.json<ApiErrorResponse>(
-      { error: ROOM_MEMBER_NOT_FOUND_ERROR },
-      { status: 403 },
-    );
-  }
-
   const url = new URL(request.url);
   const cursor = url.searchParams.get('cursor') ?? undefined;
   const { data, error: dbError } = await selectMessagesByRoomId({
     room_id: roomId,
-    user_id: user.id,
+    joined_at: member.joined_at,
     cursor,
   });
 

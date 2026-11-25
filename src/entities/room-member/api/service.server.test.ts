@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type User } from '@supabase/supabase-js';
 
 import { selectRoomMemberExistsByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
 import { verifyRoomMember } from '@/entities/room-member/api/service.server';
 import { MOCK_ROOM_ID, MOCK_ROOM_MEMBER_USER_ID } from '@/entities/room-member/model/mock';
 import { getAuthenticatedUser } from '@/shared/api/auth';
+import { createMockAuthUser } from '@/shared/lib/supabase/test-utils';
 import {
   AUTH_UNAUTHORIZED_ERROR,
   INTERNAL_SERVER_ERROR,
@@ -20,13 +20,7 @@ vi.mock('@/shared/api/auth', () => ({
   getAuthenticatedUser: vi.fn(),
 }));
 
-const MOCK_AUTH_USER = {
-  id: MOCK_ROOM_MEMBER_USER_ID,
-  app_metadata: {},
-  user_metadata: {},
-  aud: 'authenticated',
-  created_at: new Date().toISOString(),
-} as User;
+const MOCK_AUTH_USER = createMockAuthUser({ id: MOCK_ROOM_MEMBER_USER_ID });
 
 describe('service.server', () => {
   describe('verifyRoomMember', () => {

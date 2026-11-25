@@ -10,7 +10,6 @@ import {
   type MessagesPageData,
   type MessageWithUserAndStatus,
 } from '@/entities/message/model/types';
-import { type User } from '@/entities/user/model/schema';
 import { type AppError } from '@/shared/model/error';
 
 interface SendMessageContext {
@@ -30,7 +29,7 @@ type SendMessageMutationOptions = Omit<
 
 interface UseSendMessageParams {
   roomId: string;
-  currentUser?: User | null;
+  currentUser?: MessageWithUser['user'];
   options?: SendMessageMutationOptions;
 }
 

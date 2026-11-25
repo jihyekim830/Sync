@@ -9,11 +9,11 @@ import 'server-only';
 
 export async function getMessages(
   roomId: string,
-  userId: string,
+  joinedAt: Date,
 ): Promise<MessagesSelectByRoomIdResult> {
   const { data, error } = await selectMessagesByRoomId({
     room_id: roomId,
-    user_id: userId,
+    joined_at: joinedAt,
   });
 
   if (error) {

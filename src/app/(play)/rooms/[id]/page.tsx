@@ -13,6 +13,7 @@ import { messageKeys } from '@/entities/message/api/query-keys';
 import { getMessages } from '@/entities/message/api/service.server';
 import { type MessagesSelectByRoomIdResult } from '@/entities/message/model/schema';
 import { selectRoomById } from '@/entities/room/api/db-queries';
+import { selectRoomMemberByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
 import { roomMemberKeys } from '@/entities/room-member/api/query-keys';
 import { getRoomMembers, verifyRoomMember } from '@/entities/room-member/api/service.server';
 import { type RoomMembersSelectByRoomIdResult } from '@/entities/room-member/model/schema';
@@ -42,13 +43,20 @@ export default async function Room({ params }: RoomPageProps) {
   if (!verificationResult.verified) {
     redirect(verificationResult.redirectUrl);
   }
-
   const { user } = verificationResult;
-  const queryClient = new QueryClient();
 
+  const { data: member, error: memberError } = await selectRoomMemberByRoomIdAndUserId({
+    room_id: roomId,
+    user_id: user.id,
+  });
+  if (memberError) {
+    redirect('/dashboard');
+  }
+
+  const queryClient = new QueryClient();
   await Promise.allSettled([
-    queryClient.prefetchInfiniteQuery(getMessageQueryOptions(roomId, user.id)),
-    queryClient.prefetchQuery(getRoomMemberQueryOptions(roomId)),
+    queryClient.infiniteQuery(getMessageQueryOptions(roomId, member.joined_at)),
+    queryClient.query(getRoomMemberQueryOptions(roomId)),
   ]);
 
   return (
@@ -73,7 +81,7 @@ export default async function Room({ params }: RoomPageProps) {
   );
 }
 
-function getMessageQueryOptions(roomId: string, userId: string) {
+function getMessageQueryOptions(roomId: string, joinedAt: Date) {
   type PageParam = string | undefined;
 
   return infiniteQueryOptions<
@@ -84,7 +92,7 @@ function getMessageQueryOptions(roomId: string, userId: string) {
     PageParam
   >({
     queryKey: messageKeys.list(roomId),
-    queryFn: () => getMessages(roomId, userId),
+    queryFn: () => getMessages(roomId, joinedAt),
     initialPageParam: undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });

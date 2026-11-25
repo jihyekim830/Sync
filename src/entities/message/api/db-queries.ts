@@ -7,7 +7,6 @@ import {
   type RawMessageWithUser,
   RawMessageWithUserSchema,
 } from '@/entities/message/model/schema';
-import { selectRoomMemberByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
 import { createServerClient } from '@/shared/lib/supabase/server';
 import { type DbResult } from '@/shared/model/db-query';
 import { ERROR_CODES, ZOD_VALIDATION_ERROR } from '@/shared/model/error';
@@ -16,18 +15,10 @@ export const MESSAGE_PAGE_SIZE = 30;
 
 export async function selectMessagesByRoomId({
   room_id,
-  user_id,
+  joined_at,
   cursor,
 }: RawMessagesSelectByRoomIdArgs): Promise<DbResult<RawMessageWithUser[]>> {
   const supabase = await createServerClient();
-  const { data: member, error: memberError } = await selectRoomMemberByRoomIdAndUserId({
-    room_id,
-    user_id,
-  });
-
-  if (memberError) {
-    return { data: null, error: memberError };
-  }
 
   let query = supabase
     .from('messages')
@@ -35,7 +26,7 @@ export async function selectMessagesByRoomId({
       'id, room_id, user_id, content, type, created_at, user:users(id, nickname, profile_img)',
     )
     .eq('room_id', room_id)
-    .gte('created_at', new Date(member.joined_at).toISOString());
+    .gte('created_at', joined_at.toISOString());
 
   if (cursor) {
     query = query.lt('created_at', cursor);

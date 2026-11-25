@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    execArgv: ['--no-webstorage'],
     globals: true,
     setupFiles: './vitest.setup.ts',
     alias: {

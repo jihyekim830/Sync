@@ -6,8 +6,15 @@ import Room, { generateMetadata } from '@/app/(play)/rooms/[id]/page';
 import { getMessages } from '@/entities/message/api/service.server';
 import { selectRoomById } from '@/entities/room/api/db-queries';
 import { createMockRawRoom, MOCK_ROOM_NAME } from '@/entities/room/model/mock';
+import { selectRoomMemberByRoomIdAndUserId } from '@/entities/room-member/api/db-queries';
 import { getRoomMembers, verifyRoomMember } from '@/entities/room-member/api/service.server';
-import { MOCK_ROOM_ID, MOCK_ROOM_MEMBER_USER_ID } from '@/entities/room-member/model/mock';
+import {
+  createMockRawRoomMember,
+  MOCK_ROOM_ID,
+  MOCK_ROOM_MEMBER_JOINED_AT,
+  MOCK_ROOM_MEMBER_USER_ID,
+} from '@/entities/room-member/model/mock';
+import { createMockAuthUser } from '@/shared/lib/supabase/test-utils';
 import { ROOM_ID_INVALID_ERROR } from '@/shared/model/error';
 
 const mockRedirect = vi.fn((url: string) => {
@@ -34,6 +41,10 @@ vi.mock('@/entities/room/api/db-queries', () => ({
   selectRoomById: vi.fn(),
 }));
 
+vi.mock('@/entities/room-member/api/db-queries', () => ({
+  selectRoomMemberByRoomIdAndUserId: vi.fn(),
+}));
+
 vi.mock('@/entities/room-member/api/service.server', () => ({
   getRoomMembers: vi.fn(),
   verifyRoomMember: vi.fn(),
@@ -56,7 +67,11 @@ describe('Room', () => {
     vi.clearAllMocks();
     vi.mocked(verifyRoomMember).mockResolvedValue({
       verified: true,
-      user: { id: MOCK_ROOM_MEMBER_USER_ID } as never,
+      user: createMockAuthUser({ id: MOCK_ROOM_MEMBER_USER_ID }),
+    });
+    vi.mocked(selectRoomMemberByRoomIdAndUserId).mockResolvedValue({
+      data: createMockRawRoomMember(),
+      error: null,
     });
     vi.mocked(getMessages).mockResolvedValue({
       messages: [],
@@ -84,7 +99,7 @@ describe('Room', () => {
     it('메시지 목록을 prefetch한다', async () => {
       render(await Room({ params: Promise.resolve({ id: MOCK_ROOM_ID }) }));
 
-      expect(getMessages).toHaveBeenCalledWith(MOCK_ROOM_ID, MOCK_ROOM_MEMBER_USER_ID);
+      expect(getMessages).toHaveBeenCalledWith(MOCK_ROOM_ID, MOCK_ROOM_MEMBER_JOINED_AT);
     });
 
     it('참여자 목록을 prefetch한다', async () => {
