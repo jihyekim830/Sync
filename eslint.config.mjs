@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     '.next/**',
     'out/**',
     'build/**',
+    'dist/**',
     'next-env.d.ts',
   ]),
   {
@@ -32,19 +33,19 @@ const eslintConfig = defineConfig([
         { type: 'app', pattern: 'src/app/**' },
         {
           type: 'widgets',
-          pattern: 'src/widgets/**',
+          pattern: 'src/widgets/*',
           mode: 'folder',
           capture: ['sliceName'],
         },
         {
           type: 'features',
-          pattern: 'src/features/**',
+          pattern: 'src/features/*',
           mode: 'folder',
           capture: ['sliceName'],
         },
         {
           type: 'entities',
-          pattern: 'src/entities/**',
+          pattern: 'src/entities/*',
           mode: 'folder',
           capture: ['sliceName'],
         },
@@ -88,41 +89,70 @@ const eslintConfig = defineConfig([
         'error',
         {
           default: 'disallow',
-          message: '${file.type} 레이어는 ${dependency.type} 레이어를 참조할 수 없습니다.',
+          message: '{{from.type}} 레이어는 {{to.type}} 레이어를 참조할 수 없습니다.',
           rules: [
             {
-              from: 'app',
-              allow: ['widgets', 'features', 'entities', 'shared'],
-            },
-            {
-              from: 'widgets',
+              from: { type: 'app' },
               allow: [
-                'features',
-                'entities',
-                'shared',
-                ['widgets', { sliceName: '${from.sliceName}' }],
+                {
+                  to: [
+                    { type: 'widgets' },
+                    { type: 'features' },
+                    { type: 'entities' },
+                    { type: 'shared' },
+                  ],
+                },
               ],
-              disallow: [['widgets', { sliceName: '!${from.sliceName}' }]],
-              message:
-                '${from.sliceName} 슬라이스는 ${dependency.sliceName} 슬라이스를 참조할 수 없습니다.',
             },
             {
-              from: 'features',
-              allow: ['entities', 'shared', ['features', { sliceName: '${from.sliceName}' }]],
-              disallow: [['features', { sliceName: '!${from.sliceName}' }]],
+              from: { type: 'widgets' },
+              allow: [
+                { to: [{ type: 'features' }, { type: 'entities' }, { type: 'shared' }] },
+                { to: { type: 'widgets', captured: { sliceName: '{{from.captured.sliceName}}' } } },
+              ],
+              disallow: [
+                {
+                  to: { type: 'widgets', captured: { sliceName: '!{{from.captured.sliceName}}' } },
+                },
+              ],
               message:
-                '${from.sliceName} 슬라이스는 ${dependency.sliceName} 슬라이스를 참조할 수 없습니다.',
+                '{{from.captured.sliceName}} 슬라이스는 {{to.captured.sliceName}} 슬라이스를 참조할 수 없습니다.',
             },
             {
-              from: 'entities',
-              allow: ['shared', ['entities', { sliceName: '${from.sliceName}' }]],
-              disallow: [['entities', { sliceName: '!${from.sliceName}' }]],
+              from: { type: 'features' },
+              allow: [
+                { to: [{ type: 'entities' }, { type: 'shared' }] },
+                {
+                  to: { type: 'features', captured: { sliceName: '{{from.captured.sliceName}}' } },
+                },
+              ],
+              disallow: [
+                {
+                  to: { type: 'features', captured: { sliceName: '!{{from.captured.sliceName}}' } },
+                },
+              ],
               message:
-                '${from.sliceName} 슬라이스는 ${dependency.sliceName} 슬라이스를 참조할 수 없습니다.',
+                '{{from.captured.sliceName}} 슬라이스는 {{to.captured.sliceName}} 슬라이스를 참조할 수 없습니다.',
             },
             {
-              from: 'shared',
-              allow: ['shared'],
+              from: { type: 'entities' },
+              allow: [
+                { to: { type: 'shared' } },
+                {
+                  to: { type: 'entities', captured: { sliceName: '{{from.captured.sliceName}}' } },
+                },
+              ],
+              disallow: [
+                {
+                  to: { type: 'entities', captured: { sliceName: '!{{from.captured.sliceName}}' } },
+                },
+              ],
+              message:
+                '{{from.captured.sliceName}} 슬라이스는 {{to.captured.sliceName}} 슬라이스를 참조할 수 없습니다.',
+            },
+            {
+              from: { type: 'shared' },
+              allow: [{ to: { type: 'shared' } }],
             },
           ],
         },
